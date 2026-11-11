@@ -1,0 +1,20 @@
+services:
+  db:
+    image: pgvector/pgvector:pg18   # PostgreSQL 18 with the pgvector extension included
+    container_name: wanderforge-db
+    environment:
+      POSTGRES_DB: wanderforge
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5435:5432"
+    volumes:
+      - wanderforge_pg18data:/var/lib/postgresql   # Postgres 18+ mounts the parent folder, not /data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d wanderforge"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  wanderforge_pg18data:
