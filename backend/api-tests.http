@@ -1,0 +1,48 @@
+# WanderForge API tests (Step 3: accounts + hybrid JWT)
+# Needs the "REST Client" extension (by Huachao Mao).
+# Start the server first: python manage.py runserver
+# Then click "Send Request" above each request, top to bottom.
+
+@api = http://127.0.0.1:8000/api/auth
+
+### 1. Register a traveler (email is saved in lowercase)
+POST {{api}}/register/
+Content-Type: application/json
+
+{
+  "username": "nikhil",
+  "email": "Nikhil@Test.com",
+  "password": "Travel#2026"
+}
+
+### 2. Log in with email -> body has only "access"; refresh token arrives as an httpOnly cookie
+# @name login
+POST {{api}}/login/
+Content-Type: application/json
+
+{
+  "email": "NIKHIL@test.com",
+  "password": "Travel#2026"
+}
+
+### 3. Who am I? (uses the access token from request 2)
+GET {{api}}/me/
+Authorization: Bearer {{login.response.body.access}}
+
+### 4. Refresh with only the cookie (like a page reload) -> new "access"
+POST {{api}}/refresh/
+
+### 5. Log out -> 205, token blacklisted, cookie deleted
+POST {{api}}/logout/
+
+### 6. Refresh after logout -> 401 (correct: you are logged out)
+POST {{api}}/refresh/
+
+### 7. (Optional) Log in with username instead of email -> 400
+POST {{api}}/login/
+Content-Type: application/json
+
+{
+  "username": "nikhil",
+  "password": "Travel#2026"
+}
