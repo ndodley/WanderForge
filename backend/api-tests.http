@@ -46,3 +46,90 @@ Content-Type: application/json
   "username": "nikhil",
   "password": "Travel#2026"
 }
+
+### ===================== Step 4: trips =====================
+@trips = http://127.0.0.1:8000/api/trips
+
+### 8. Log in as the demo user (owns the two sample trips; run seed_trips first)
+# @name demo
+POST {{api}}/login/
+Content-Type: application/json
+
+{
+  "email": "demo@wanderforge.dev",
+  "password": "Demo#2026"
+}
+
+### 9. My trips (demo) -> Tokyo + Lisbon
+GET {{trips}}/
+Authorization: Bearer {{demo.response.body.access}}
+
+### 10. One trip with days and activities -> 3 days, 9 activities, total_cost 365
+GET {{trips}}/1/
+Authorization: Bearer {{demo.response.body.access}}
+
+### 11. Log in as nikhil (a different user, created in request 1)
+# @name nik
+POST {{api}}/login/
+Content-Type: application/json
+
+{
+  "email": "nikhil@test.com",
+  "password": "Travel#2026"
+}
+
+### 12. Explore public trips (nikhil sees demo's trips)
+GET {{trips}}/explore/
+Authorization: Bearer {{nik.response.body.access}}
+
+### 13. Favorite the Tokyo trip (send again to un-favorite)
+POST {{trips}}/1/favorite/
+Authorization: Bearer {{nik.response.body.access}}
+
+### 14. My favorites
+GET {{trips}}/favorites/
+Authorization: Bearer {{nik.response.body.access}}
+
+### 15. Review the Tokyo trip -> 201
+POST {{trips}}/1/reviews/
+Authorization: Bearer {{nik.response.body.access}}
+Content-Type: application/json
+
+{
+  "rating": 5,
+  "comment": "Great food picks!"
+}
+
+### 16. List reviews for the Tokyo trip
+GET {{trips}}/1/reviews/
+Authorization: Bearer {{nik.response.body.access}}
+
+### 17. Try to edit someone else's trip -> 403 (correct)
+PATCH {{trips}}/1/
+Authorization: Bearer {{nik.response.body.access}}
+Content-Type: application/json
+
+{
+  "title": "Hacked"
+}
+
+### 18. Demo reviews own trip -> 400 (correct)
+POST {{trips}}/1/reviews/
+Authorization: Bearer {{demo.response.body.access}}
+Content-Type: application/json
+
+{
+  "rating": 5
+}
+
+### 19. Owner makes the Lisbon trip private -> 200
+PATCH {{trips}}/2/
+Authorization: Bearer {{demo.response.body.access}}
+Content-Type: application/json
+
+{
+  "is_public": false
+}
+
+### 20. No token -> 401 (correct)
+GET {{trips}}/
