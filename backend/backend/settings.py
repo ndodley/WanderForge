@@ -29,7 +29,8 @@ INSTALLED_APPS = [
     "rest_framework",
     "rest_framework_simplejwt",
     "rest_framework_simplejwt.token_blacklist",
-    # WanderForge apps are added in Steps 3-5
+    # WanderForge apps
+    "accounts",
 ]
 
 MIDDLEWARE = [
@@ -96,6 +97,9 @@ MEDIA_ROOT = BASE_DIR / "media"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+# Custom user model: log in with email (Step 3)
+AUTH_USER_MODEL = "accounts.User"
+
 # --- Frontend + CORS ---
 # In development, the Vite /api proxy (Step 6) makes React and Django one site,
 # so CORS is only a fallback for direct calls to :8000.
@@ -119,6 +123,7 @@ SIMPLE_JWT = {
     "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
     "ROTATE_REFRESH_TOKENS": True,        # each refresh issues a new refresh token...
     "BLACKLIST_AFTER_ROTATION": True,     # ...and the old one stops working
+    "UPDATE_LAST_LOGIN": True,            # records the time of each API login
     "AUTH_HEADER_TYPES": ("Bearer",),
 }
 
