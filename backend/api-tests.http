@@ -133,3 +133,54 @@ Content-Type: application/json
 
 ### 20. No token -> 401 (correct)
 GET {{trips}}/
+
+### ===================== Step 5: stub planner =====================
+@agents = http://127.0.0.1:8000/api/agents
+
+### 20b. Log in as demo for Step 5 (send this FIRST) -> 200
+# @name planner
+POST http://127.0.0.1:8000/api/auth/login/
+Content-Type: application/json
+
+{
+  "email": "demo@wanderforge.dev",
+  "password": "Demo#2026"
+}
+
+### 21. Plan a trip (demo) -> 201 after ~2 seconds; 2 days x 3 placeholder activities; total_cost 120
+POST {{agents}}/plan/
+Authorization: Bearer {{planner.response.body.access}}
+Content-Type: application/json
+
+{
+  "destination": "Rome, Italy",
+  "num_days": 2,
+  "travelers": 2,
+  "budget": 800,
+  "interests": "history, pasta"
+}
+
+### 22. My trips (demo) -> now includes "2 days in Rome, Italy"
+GET {{trips}}/
+Authorization: Bearer {{planner.response.body.access}}
+
+### 23. Invalid request (20 days) -> 400 "Ensure this value is less than or equal to 14."
+POST {{agents}}/plan/
+Authorization: Bearer {{planner.response.body.access}}
+Content-Type: application/json
+
+{
+  "destination": "Paris, France",
+  "num_days": 20,
+  "budget": 1000
+}
+
+### 24. No token -> 401 (correct)
+POST {{agents}}/plan/
+Content-Type: application/json
+
+{
+  "destination": "Paris, France",
+  "num_days": 2,
+  "budget": 500
+}
