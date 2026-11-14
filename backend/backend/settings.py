@@ -32,6 +32,7 @@ INSTALLED_APPS = [
     # WanderForge apps
     "accounts",
     "trips",
+    "agents",
 ]
 
 MIDDLEWARE = [
