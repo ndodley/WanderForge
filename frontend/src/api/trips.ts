@@ -1,5 +1,28 @@
 import { api } from './client'
 
+export type TimeOfDay = 'morning' | 'afternoon' | 'evening'
+export type Category = 'sightseeing' | 'food' | 'culture' | 'shopping' | 'nature' | 'nightlife' | 'other'
+
+export type Activity = {
+  id: number
+  order: number
+  time_of_day: TimeOfDay
+  name: string
+  description: string
+  location: string
+  category: Category
+  estimated_cost: number
+}
+
+export type Day = {
+  id: number
+  day_number: number
+  title: string
+  notes: string
+  activities: Activity[]
+}
+
+/** Shape returned by list endpoints (My Trips, Explore, Favorites). */
 export type TripSummary = {
   id: number
   title: string
@@ -15,7 +38,45 @@ export type TripSummary = {
   created_at: string
 }
 
+/** Full trip with days and activities (Trip Detail). */
+export type TripDetail = TripSummary & {
+  start_date: string | null
+  interests: string
+  summary: string
+  days: Day[]
+  updated_at: string
+}
+
 /** The logged-in user's own trips. */
 export function getMyTrips() {
   return api<TripSummary[]>('/trips/')
+}
+
+/** Public trips from every user. */
+export function getExploreTrips() {
+  return api<TripSummary[]>('/trips/explore/')
+}
+
+/** Trips the user has favorited. */
+export function getFavoriteTrips() {
+  return api<TripSummary[]>('/trips/favorites/')
+}
+
+export function getTrip(id: number) {
+  return api<TripDetail>(`/trips/${id}/`)
+}
+
+/** Owner only: e.g. { is_public: true } or { title: "New name" }. */
+export function updateTrip(id: number, changes: Partial<Pick<TripDetail, 'title' | 'is_public'>>) {
+  return api<TripDetail>(`/trips/${id}/`, { method: 'PATCH', body: changes })
+}
+
+/** Owner only. */
+export function deleteTrip(id: number) {
+  return api<void>(`/trips/${id}/`, { method: 'DELETE' })
+}
+
+/** Adds or removes the trip from favorites. Returns the new state. */
+export function toggleFavorite(id: number) {
+  return api<{ is_favorite: boolean }>(`/trips/${id}/favorite/`, { method: 'POST' })
 }

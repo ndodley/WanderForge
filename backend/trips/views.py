@@ -27,6 +27,8 @@ class TripViewSet(
                 avg_rating=Avg("reviews__rating"),
                 is_favorite=Exists(Favorite.objects.filter(user=user, trip=OuterRef("pk"))),
             )
+            # Newest first. Must be explicit: Django ignores Meta.ordering on queries with Avg() (GROUP BY).
+            .order_by("-created_at")
         )
         if self.action == "list":
             return qs.filter(owner=user)               # My Trips
