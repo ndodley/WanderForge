@@ -141,5 +141,15 @@ OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 OPENAI_MODEL = os.getenv("OPENAI_MODEL", "")   # e.g. pick one from: python manage.py list_models
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "")
-LLM_TIMEOUT_SECONDS = int(os.getenv("LLM_TIMEOUT_SECONDS", "60"))   # give up on a slow call after this
+LLM_TIMEOUT_SECONDS = int(os.getenv("LLM_TIMEOUT_SECONDS", "120"))  # give up on a slow call after this (long trips take time)
 LLM_MAX_RETRIES = int(os.getenv("LLM_MAX_RETRIES", "2"))            # retry network errors and rate limits
+PLANNER_MODE = os.getenv("PLANNER_MODE", "ai")              # "ai" = LLM itinerary, "stub" = free placeholder plan
+PLANNER_PROVIDER = os.getenv("PLANNER_PROVIDER", "openai")  # which LLM writes itineraries: "openai" or "gemini"
+
+# --- Logging: show planner token usage and errors in the runserver terminal ---
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "loggers": {"agents": {"handlers": ["console"], "level": "INFO"}},
+}
