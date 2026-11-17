@@ -135,6 +135,11 @@ AUTH_REFRESH_COOKIE_PATH = "/api/auth/"   # the browser only sends it to auth en
 AUTH_COOKIE_SECURE = not DEBUG            # HTTPS-only in production
 AUTH_COOKIE_SAMESITE = "Lax"              # blocks most cross-site (CSRF) use
 
-# --- AI keys (used in Phase 2) ---
+# --- AI models (Phase 2) ---
+# Keys and model names come from .env, so models can be switched without code changes.
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+OPENAI_MODEL = os.getenv("OPENAI_MODEL", "")   # e.g. pick one from: python manage.py list_models
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "")
+LLM_TIMEOUT_SECONDS = int(os.getenv("LLM_TIMEOUT_SECONDS", "60"))   # give up on a slow call after this
+LLM_MAX_RETRIES = int(os.getenv("LLM_MAX_RETRIES", "2"))            # retry network errors and rate limits
