@@ -14,7 +14,7 @@ class DaySerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Day
-        fields = ["id", "day_number", "title", "notes", "activities"]
+        fields = ["id", "day_number", "title", "notes", "weather", "activities"]
 
 
 class TripListSerializer(serializers.ModelSerializer):

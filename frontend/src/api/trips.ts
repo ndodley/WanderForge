@@ -19,6 +19,7 @@ export type Day = {
   day_number: number
   title: string
   notes: string
+  weather: string // e.g. "Light rain, 4–9°C (39–48°F)"; empty if unknown
   activities: Activity[]
 }
 

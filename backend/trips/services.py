@@ -26,6 +26,7 @@ def create_trip_from_plan(owner, plan: dict) -> Trip:
             day_number=day_data["day_number"],
             title=day_data.get("title", ""),
             notes=day_data.get("notes", ""),
+            weather=day_data.get("weather", ""),
         )
         for i, act in enumerate(day_data.get("activities", []), start=1):
             cost = Decimal(str(act.get("estimated_cost", 0)))

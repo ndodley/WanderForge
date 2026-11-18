@@ -30,6 +30,7 @@ class Day(models.Model):
     day_number = models.PositiveSmallIntegerField()
     title = models.CharField(max_length=200, blank=True)
     notes = models.TextField(blank=True)
+    weather = models.CharField(max_length=120, blank=True)  # e.g. "Light rain, 4–9°C (39–48°F)" from the weather tool
 
     class Meta:
         ordering = ["day_number"]
