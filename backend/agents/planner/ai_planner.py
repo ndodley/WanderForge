@@ -1,12 +1,8 @@
 """
-Turns a trip request into a plan dict that trips.services.create_trip_from_plan() can save.
+AI planner (Step A2): an LLM writes the itinerary as structured output (TripPlan).
 
-PLANNER_MODE in .env chooses how:
-- "ai"   (default): an LLM writes the itinerary using structured output (Step A2).
-- "stub": instant, free placeholder plan (Step 5), handy for offline testing.
-
-Either way, the input (req) and the output (plan dict) have the same shape, so the
-view, the database and the React pages do not change.
+Flow: prompt -> LLM.with_structured_output(TripPlan) -> checks -> one self-correction
+retry if needed -> plan dict for trips.services.create_trip_from_plan().
 """
 
 import logging
@@ -16,7 +12,9 @@ import time
 from django.conf import settings
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
-from .llms import get_llm, model_name
+from agents.llm.clients import get_llm, model_name
+
+from .errors import PlannerError
 from .prompts import SYSTEM_PROMPT, build_fix_prompt, build_user_prompt
 from .schemas import TripPlan
 
@@ -27,20 +25,6 @@ MAX_ATTEMPTS = 2  # first try + one self-correction
 # Removes a leading "Day 1:", "Jan 5:" or "Day 2 - Jan 6:" from day titles; the UI shows those already.
 _DAY_PREFIX = re.compile(r"^\s*((day\s*\d+|[A-Z][a-z]{2,8}\.?\s+\d{1,2})\s*[:\-–—]\s*)+", re.IGNORECASE)
 
-
-class PlannerError(Exception):
-    """The planner could not produce a usable plan. The message is safe to show users."""
-
-
-def build_plan(req: dict, mode: str | None = None) -> dict:
-    """Entry point used by the API view and the plan_trip command."""
-    mode = mode or settings.PLANNER_MODE
-    if mode == "stub":
-        return build_stub_plan(req)
-    return build_ai_plan(req)
-
-
-# ---------------------------------------------------------------- AI planner (A2)
 
 def build_ai_plan(req: dict) -> dict:
     provider = settings.PLANNER_PROVIDER
@@ -130,40 +114,3 @@ def _log_usage(provider: str, raw, seconds: float, attempt: int) -> None:
         provider, model_name(provider), attempt,
         usage.get("input_tokens", "?"), usage.get("output_tokens", "?"), seconds,
     )
-
-
-# ---------------------------------------------------------------- stub planner (Step 5)
-
-def build_stub_plan(req: dict) -> dict:
-    """Instant placeholder plan in the same shape as the AI plan. Costs nothing."""
-    time.sleep(1)  # lets the frontend show its loading spinner
-
-    destination = req["destination"]
-    days = []
-    for n in range(1, req["num_days"] + 1):
-        days.append({
-            "day_number": n,
-            "title": f"Exploring {destination}, day {n}",
-            "activities": [
-                {"time_of_day": "morning", "name": f"Walking tour of {destination}",
-                 "category": "sightseeing", "estimated_cost": 0,
-                 "description": "Placeholder from the stub planner."},
-                {"time_of_day": "afternoon", "name": "Top-rated local museum",
-                 "category": "culture", "estimated_cost": 20,
-                 "description": "Placeholder from the stub planner."},
-                {"time_of_day": "evening", "name": "Dinner at a local favorite",
-                 "category": "food", "estimated_cost": 40,
-                 "description": "Placeholder from the stub planner."},
-            ],
-        })
-
-    return {
-        "title": f"{req['num_days']} days in {destination}",
-        "destination": destination,
-        "start_date": req.get("start_date"),
-        "travelers": req["travelers"],
-        "budget": req["budget"],
-        "interests": req.get("interests", ""),
-        "summary": f"(Stub plan) A {req['num_days']}-day trip to {destination}.",
-        "days": days,
-    }

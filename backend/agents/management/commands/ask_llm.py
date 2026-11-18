@@ -10,7 +10,7 @@ import time
 from django.core.management.base import BaseCommand, CommandError
 from langchain_core.messages import HumanMessage, SystemMessage
 
-from agents.llms import PROVIDERS, get_llm, model_name
+from agents.llm import PROVIDERS, get_llm, model_name
 
 SYSTEM_PROMPT = "You are WanderForge, a friendly travel planner. Answer briefly and practically."
 
