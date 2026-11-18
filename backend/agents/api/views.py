@@ -6,7 +6,8 @@ from rest_framework.views import APIView
 from trips.serializers import TripDetailSerializer
 from trips.services import create_trip_from_plan
 
-from .planner import PlannerError, build_plan
+from agents.planner import PlannerError, build_plan
+
 from .serializers import PlanRequestSerializer
 
 
