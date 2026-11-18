@@ -59,11 +59,25 @@ class Command(BaseCommand):
             self.stdout.write(self.style.SUCCESS(f"Saved as trip #{trip.id} for {user.email}"))
 
     def print_plan(self, plan: dict, seconds: float):
+        for call in plan.get("tool_calls", []):
+            args = ", ".join(f"{k}={v!r}" for k, v in call["args"].items())
+            if len(args) > 100:
+                args = args[:97] + "..."
+            self.stdout.write(self.style.WARNING(f"tool: {call['tool']}({args})"))
+            result = call["result"]
+            if call["tool"] == "get_weather" and "days" in result:
+                for day in result["days"]:
+                    self.stdout.write(f"      {day['date']}: {day['conditions']}, {day['low']} to {day['high']}")
+            elif "message" in result or "error" in result:
+                self.stdout.write(f"      {result.get('message') or result.get('error')}")
+
         total = 0.0
         self.stdout.write(self.style.MIGRATE_HEADING(f"\n{plan['title']}"))
         self.stdout.write(plan["summary"])
         for day in plan["days"]:
             self.stdout.write(self.style.MIGRATE_LABEL(f"\nDay {day['day_number']}: {day['title']}"))
+            if day.get("weather"):
+                self.stdout.write(f"  Weather: {day['weather']}")
             for act in day["activities"]:
                 cost = float(act["estimated_cost"])
                 total += cost

@@ -3,11 +3,20 @@
 SYSTEM_PROMPT = """You are WanderForge, an expert travel planner.
 Create realistic, specific day-by-day itineraries.
 
-Rules:
+How to work (tools):
+1. If the trip has a start date, call get_weather once for the whole trip first.
+2. Draft the itinerary. Put indoor activities (museums, markets, food halls) on rainy or very
+   cold days and outdoor ones (parks, walks, viewpoints) on dry days.
+3. Call calculate_budget with the estimated_cost of EVERY activity. If it says OVER budget,
+   replace expensive activities with cheaper or free ones and call calculate_budget again.
+4. Finish by calling TripPlan with the complete plan. Always end with TripPlan.
+
+Rules for the plan:
 - Use real, well-known places, neighborhoods and experiences at the destination.
 - Plan exactly the number of days requested, numbered from 1.
 - Give each day 3 or 4 activities covering morning, afternoon and evening, in that order.
 - Day titles are short themes only. Do not put dates or day numbers in them (the app shows those).
+- Fill each day's weather note from get_weather, e.g. "Light rain, 4–9°C (39–48°F)". Leave it empty without weather data.
 - Group nearby activities on the same day to limit travel time.
 - Match the travelers' interests; include at least one food experience per day.
 - estimated_cost is in US dollars for the WHOLE group, not per person. Use 0 for free activities.
@@ -25,13 +34,19 @@ def build_user_prompt(req: dict) -> str:
         f"Interests: {req.get('interests') or 'no preference, a balanced mix'}",
     ]
     if req.get("start_date"):
-        lines.append(f"Start date: {req['start_date']} (consider the season and opening days)")
+        lines.append(f"Start date: {req['start_date']} (check the weather; consider the season and opening days)")
+    else:
+        lines.append("Start date: not set (skip get_weather; leave weather notes empty)")
     return "Plan this trip:\n" + "\n".join(lines)
 
 
 def build_fix_prompt(problem: str, num_days: int) -> str:
     """Sent back to the model when its plan breaks a rule, so it can correct itself."""
     return (
-        f"Your plan has a problem: {problem}. "
-        f"Return the complete plan again with exactly {num_days} days, numbered 1 to {num_days}."
+        f"Your plan was rejected: {problem}. "
+        f"Call TripPlan again with the complete plan: exactly {num_days} days, numbered 1 to {num_days}, "
+        "each with at least one activity."
     )
+
+
+NUDGE_PROMPT = "Use the tools as described, and finish by calling TripPlan with the complete plan."

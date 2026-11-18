@@ -5,6 +5,9 @@ These Pydantic models mirror the trips app (Trip -> Day -> Activity). LangChain 
 them into a JSON schema, sends it to the model, and parses the reply back into
 these classes, so the planner gets validated data instead of free-form text.
 
+Since Step A3, TripPlan is also offered to the model as its "final answer" tool:
+the model researches with get_weather / calculate_budget, then calls TripPlan.
+
 Field descriptions are part of the prompt: the model reads them.
 """
 
@@ -34,6 +37,10 @@ class DayPlan(BaseModel):
         description="Short theme for the day, e.g. 'Ancient Rome and Trastevere'. No dates or day numbers."
     )
     notes: str = Field(description="One practical tip for the day (transport, booking, timing). Can be empty.")
+    weather: str = Field(
+        description="Short weather note for this day from get_weather, e.g. 'Light rain, 4–9°C (39–48°F)'. "
+        "Empty string if no weather data."
+    )
     activities: list[ActivityPlan] = Field(description="3 or 4 activities in time order: morning, afternoon, evening.")
 
 

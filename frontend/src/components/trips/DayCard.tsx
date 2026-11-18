@@ -1,8 +1,9 @@
 import type { Day } from '../../api/trips'
 import { formatMoney } from '../../utils/format'
+import { weatherIcon } from '../../utils/weather'
 import { ActivityItem } from './ActivityItem'
 
-/** One day of the itinerary with its date, total cost and activities. */
+/** One day of the itinerary with its date, total cost, weather and activities. */
 export function DayCard({ day, date }: { day: Day; date: string | null }) {
   const dayTotal = day.activities.reduce((sum, activity) => sum + activity.estimated_cost, 0)
 
@@ -18,6 +19,12 @@ export function DayCard({ day, date }: { day: Day; date: string | null }) {
           {formatMoney(dayTotal)}
         </span>
       </div>
+      {day.weather && (
+        <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-3 py-1 text-sm text-sky-800">
+          <span aria-hidden>{weatherIcon(day.weather)}</span>
+          {day.weather}
+        </p>
+      )}
       {day.notes && <p className="mt-1 text-sm text-slate-500">{day.notes}</p>}
 
       <ol className="mt-4 flex flex-col gap-3">
