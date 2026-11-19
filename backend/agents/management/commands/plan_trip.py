@@ -13,6 +13,7 @@ from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 
 from agents.planner import PlannerError, build_plan
+from agents.planner.logging_utils import short_args
 from trips.services import create_trip_from_plan
 
 
@@ -60,10 +61,7 @@ class Command(BaseCommand):
 
     def print_plan(self, plan: dict, seconds: float):
         for call in plan.get("tool_calls", []):
-            args = ", ".join(f"{k}={v!r}" for k, v in call["args"].items())
-            if len(args) > 100:
-                args = args[:97] + "..."
-            self.stdout.write(self.style.WARNING(f"tool: {call['tool']}({args})"))
+            self.stdout.write(self.style.WARNING(f"tool: {call['tool']}({short_args(call['args'], limit=100)})"))
             result = call["result"]
             if call["tool"] == "get_weather" and "days" in result:
                 for day in result["days"]:
