@@ -5,6 +5,8 @@ Used with PLANNER_MODE=stub for offline work and tests.
 
 import time
 
+from .converters import trip_facts
+
 
 def build_stub_plan(req: dict) -> dict:
     """Instant placeholder plan in the same shape as the AI plan. Costs nothing."""
@@ -31,11 +33,7 @@ def build_stub_plan(req: dict) -> dict:
 
     return {
         "title": f"{req['num_days']} days in {destination}",
-        "destination": destination,
-        "start_date": req.get("start_date"),
-        "travelers": req["travelers"],
-        "budget": req["budget"],
-        "interests": req.get("interests", ""),
+        **trip_facts(req),
         "summary": f"(Stub plan) A {req['num_days']}-day trip to {destination}.",
         "days": days,
     }
