@@ -49,4 +49,14 @@ def build_fix_prompt(problem: str, num_days: int) -> str:
     )
 
 
+def build_budget_fix_prompt(result: dict) -> str:
+    """Sent back when the code's budget check finds the plan over budget (Step A4)."""
+    return (
+        f"Your plan was rejected: the activities total ${result['total']:,.0f}, which is "
+        f"${-result['remaining']:,.0f} over the ${result['budget']:,.0f} budget. Replace some expensive "
+        "activities with cheaper or free ones, check with calculate_budget, then call TripPlan again "
+        "with the complete plan."
+    )
+
+
 NUDGE_PROMPT = "Use the tools as described, and finish by calling TripPlan with the complete plan."
