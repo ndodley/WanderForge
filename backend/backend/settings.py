@@ -145,6 +145,9 @@ LLM_TIMEOUT_SECONDS = int(os.getenv("LLM_TIMEOUT_SECONDS", "120"))  # give up on
 LLM_MAX_RETRIES = int(os.getenv("LLM_MAX_RETRIES", "2"))            # retry network errors and rate limits
 PLANNER_MODE = os.getenv("PLANNER_MODE", "ai")              # "ai" = LLM itinerary, "stub" = free placeholder plan
 PLANNER_PROVIDER = os.getenv("PLANNER_PROVIDER", "openai")  # which LLM writes itineraries: "openai" or "gemini"
+# Backups tried in order if the planner model fails (Step A5). "gemini" = GEMINI_MODEL; "gemini:<model>" = that model; empty = off
+PLANNER_FALLBACKS = [s.strip() for s in os.getenv("PLANNER_FALLBACKS", "gemini").split(",") if s.strip()]
+LLM_RETRIES_BEFORE_FALLBACK = int(os.getenv("LLM_RETRIES_BEFORE_FALLBACK", "0"))  # retries before switching to a backup
 
 # --- Logging: show planner token usage and errors in the runserver terminal ---
 LOGGING = {

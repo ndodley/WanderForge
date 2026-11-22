@@ -15,6 +15,7 @@ import time
 
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
+from agents.llm.fallback import invoke_with_fallback
 from agents.planner.converters import to_plan_dict
 from agents.planner.errors import PlannerError
 from agents.planner.logging_utils import log_usage, short_args
@@ -51,8 +52,11 @@ def final_calls(state: PlannerState) -> list[dict]:
     return [call for call in last_tool_calls(state) if call["name"] == FINAL_TOOL]
 
 
-def make_call_model(agent, provider: str):
-    """call_model needs the LLM, so build.py creates it with the LLM already bound to the tools."""
+def make_call_model(agents: list[tuple[str, object]]):
+    """
+    call_model needs the LLMs, so build.py creates it with them already bound to the tools.
+    agents = [(label, agent), ...]: the main model first, then the fallbacks (Step A5).
+    """
 
     def call_model(state: PlannerState) -> dict:
         round_number = state["rounds"] + 1
@@ -62,14 +66,18 @@ def make_call_model(agent, provider: str):
 
         start = time.perf_counter()
         try:
-            reply = agent.invoke(state["messages"])
-        except Exception as exc:  # timeout, rate limit, invalid key, provider outage...
-            logger.exception("Planner LLM call failed (%s)", provider)
+            # Starts with the model that answered last time, so after a switch we don't retry the failed one.
+            reply, index = invoke_with_fallback(agents, state["messages"], start=state["model_index"])
+        except Exception as exc:  # every model failed: outage, rate limit, invalid key...
+            logger.error("Planner: every model failed; last error: %s", exc)
             raise PlannerError("The AI planner is unavailable right now. Please try again in a minute.") from exc
 
+        label = agents[index][0]
         tokens = dict(state["tokens"])
-        log_usage(provider, reply, time.perf_counter() - start, round_number, tokens)
-        return {"messages": [reply], "rounds": round_number, "tokens": tokens}
+        log_usage(label, reply, time.perf_counter() - start, round_number, tokens)
+        models_used = state["models_used"] if label in state["models_used"] else [*state["models_used"], label]
+        return {"messages": [reply], "rounds": round_number, "tokens": tokens,
+                "model_index": index, "models_used": models_used}
 
     return call_model
 
@@ -126,11 +134,13 @@ def check_budget(state: PlannerState) -> dict:
 
 def finish(state: PlannerState) -> dict:
     logger.info(
-        "Planner finished in %s rounds: %s in + %s out tokens total, tools used: %s",
+        "Planner finished in %s rounds: %s in + %s out tokens total, tools used: %s, models: %s",
         state["rounds"], state["tokens"]["input"], state["tokens"]["output"],
-        [t["tool"] for t in state["tool_log"]] or "none",
+        [t["tool"] for t in state["tool_log"]] or "none", " -> ".join(state["models_used"]),
     )
-    return {"result": to_plan_dict(state["plan"], state["req"], state["tool_log"])}
+    result = to_plan_dict(state["plan"], state["req"], state["tool_log"])
+    result["models"] = state["models_used"]  # not saved; shown by plan_trip and in logs
+    return {"result": result}
 
 
 def nudge(state: PlannerState) -> dict:

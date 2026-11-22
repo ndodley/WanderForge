@@ -20,7 +20,7 @@ def _require(value: str, name: str) -> str:
     return value
 
 
-def get_openai_llm(temperature: float | None = None) -> BaseChatModel:
+def get_openai_llm(temperature: float | None = None, model: str | None = None, max_retries: int | None = None) -> BaseChatModel:
     """OpenAI chat model, e.g. for planning and writing the itinerary."""
     from langchain_openai import ChatOpenAI  # imported here so Django starts fast
 
@@ -29,15 +29,15 @@ def get_openai_llm(temperature: float | None = None) -> BaseChatModel:
         options["temperature"] = temperature
 
     return ChatOpenAI(
-        model=_require(settings.OPENAI_MODEL, "OPENAI_MODEL"),
+        model=model or _require(settings.OPENAI_MODEL, "OPENAI_MODEL"),
         api_key=_require(settings.OPENAI_API_KEY, "OPENAI_API_KEY"),
         timeout=settings.LLM_TIMEOUT_SECONDS,
-        max_retries=settings.LLM_MAX_RETRIES,
+        max_retries=settings.LLM_MAX_RETRIES if max_retries is None else max_retries,
         **options,
     )
 
 
-def get_gemini_llm(temperature: float | None = None) -> BaseChatModel:
+def get_gemini_llm(temperature: float | None = None, model: str | None = None, max_retries: int | None = None) -> BaseChatModel:
     """Google Gemini chat model, e.g. for research and as a fallback."""
     from langchain_google_genai import ChatGoogleGenerativeAI
 
@@ -46,20 +46,24 @@ def get_gemini_llm(temperature: float | None = None) -> BaseChatModel:
         options["temperature"] = temperature
 
     return ChatGoogleGenerativeAI(
-        model=_require(settings.GEMINI_MODEL, "GEMINI_MODEL"),
+        model=model or _require(settings.GEMINI_MODEL, "GEMINI_MODEL"),
         google_api_key=_require(settings.GEMINI_API_KEY, "GEMINI_API_KEY"),
         timeout=settings.LLM_TIMEOUT_SECONDS,
-        max_retries=settings.LLM_MAX_RETRIES,
+        max_retries=settings.LLM_MAX_RETRIES if max_retries is None else max_retries,
         **options,
     )
 
 
-def get_llm(provider: str = "openai", temperature: float | None = None) -> BaseChatModel:
-    """get_llm("openai") or get_llm("gemini"). Both return the same LangChain interface."""
+def get_llm(provider: str = "openai", temperature: float | None = None, model: str | None = None,
+            max_retries: int | None = None) -> BaseChatModel:
+    """get_llm("openai") or get_llm("gemini"). Both return the same LangChain interface.
+
+    model and max_retries override .env for one client, e.g. a second Gemini model as a fallback.
+    """
     if provider == "openai":
-        return get_openai_llm(temperature)
+        return get_openai_llm(temperature, model, max_retries)
     if provider == "gemini":
-        return get_gemini_llm(temperature)
+        return get_gemini_llm(temperature, model, max_retries)
     raise ValueError(f"Unknown provider {provider!r}. Use one of: {', '.join(PROVIDERS)}")
 
 

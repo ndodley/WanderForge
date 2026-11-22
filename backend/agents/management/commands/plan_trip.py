@@ -3,6 +3,7 @@ python manage.py plan_trip "Rome, Italy" --days 2 --travelers 2 --budget 800 --i
 
 Runs the trip planner from the terminal (no browser) and prints the itinerary.
 Add --save to store it as a trip for a user, e.g. --save demo@wanderforge.dev
+Test models: --provider gemini (main model), --no-fallback (no backups).
 """
 
 import datetime
@@ -29,6 +30,8 @@ class Command(BaseCommand):
         parser.add_argument("--start-date", type=datetime.date.fromisoformat, default=None, help="YYYY-MM-DD")
         parser.add_argument("--mode", choices=["ai", "stub"], default=None, help="override PLANNER_MODE")
         parser.add_argument("--save", metavar="EMAIL", help="save the plan as a trip owned by this user")
+        parser.add_argument("--provider", choices=["openai", "gemini"], default=None, help="override PLANNER_PROVIDER")
+        parser.add_argument("--no-fallback", action="store_true", help="ignore PLANNER_FALLBACKS (main model only)")
 
     def handle(self, *args, **opts):
         if not 1 <= opts["days"] <= 14:
@@ -45,7 +48,8 @@ class Command(BaseCommand):
 
         start = time.perf_counter()
         try:
-            plan = build_plan(req, mode=opts["mode"])
+            plan = build_plan(req, mode=opts["mode"], provider=opts["provider"],
+                              fallbacks=[] if opts["no_fallback"] else None)
         except PlannerError as exc:
             raise CommandError(str(exc)) from exc
         seconds = time.perf_counter() - start
@@ -88,3 +92,6 @@ class Command(BaseCommand):
         budget = float(plan["budget"])
         style = self.style.SUCCESS if total <= budget else self.style.ERROR
         self.stdout.write(style(f"\nTotal ${total:,.0f} of ${budget:,.0f} budget · {seconds:.1f} s"))
+        if plan.get("models"):
+            note = "  (fallback used)" if len(plan["models"]) > 1 else ""
+            self.stdout.write(f"Models: {' -> '.join(plan['models'])}{note}")

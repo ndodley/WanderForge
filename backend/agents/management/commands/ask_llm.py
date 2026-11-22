@@ -10,7 +10,7 @@ import time
 from django.core.management.base import BaseCommand, CommandError
 from langchain_core.messages import HumanMessage, SystemMessage
 
-from agents.llm import PROVIDERS, get_llm, model_name
+from agents.llm import PROVIDERS, describe_error, get_llm, model_name
 
 SYSTEM_PROMPT = "You are WanderForge, a friendly travel planner. Answer briefly and practically."
 
@@ -37,7 +37,7 @@ class Command(BaseCommand):
                 seconds = time.perf_counter() - start
             except Exception as exc:
                 failures += 1
-                self.stdout.write(self.style.ERROR(f"Failed: {exc}"))
+                self.stdout.write(self.style.ERROR(f"Failed ({describe_error(exc)}): {str(exc)[:300]}"))
                 continue
 
             if options["raw"]:
@@ -51,7 +51,8 @@ class Command(BaseCommand):
             )
 
         if failures == len(providers):
-            raise CommandError("No provider answered. Check the keys and model names in backend/.env.")
+            raise CommandError("No provider answered. See the error above: 503/429 = busy, try again later; "
+                               "401/404 = check the key or model name in backend/.env.")
 
     def show_raw(self, reply):
         """Print each content block the provider returned: its type, keys and the start of its text."""
