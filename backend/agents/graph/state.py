@@ -24,6 +24,8 @@ class PlannerState(TypedDict):
     plan: TripPlan | None                                # a valid plan waiting for (or past) the budget check
     budget_fixes: int                                    # times a plan was sent back for being over budget
     result: dict | None                                  # the final plan dict, set by the finish node
+    model_index: int                                     # which model in the fallback chain answers now (Step A5)
+    models_used: list[str]                               # every model that answered, e.g. ["openai · gpt-6-luna"]
 
 
 def initial_state(req: dict) -> PlannerState:
@@ -36,4 +38,6 @@ def initial_state(req: dict) -> PlannerState:
         "plan": None,
         "budget_fixes": 0,
         "result": None,
+        "model_index": 0,
+        "models_used": [],
     }

@@ -4,18 +4,17 @@ Logging helpers for the planner: token usage per LLM round and short tool-argume
 
 import logging
 
-from agents.llm.clients import model_name
-
 logger = logging.getLogger(__name__)
 
 
-def log_usage(provider: str, reply, seconds: float, round_number: int, totals: dict) -> None:
+def log_usage(label: str, reply, seconds: float, round_number: int, totals: dict) -> None:
+    """label is the model that answered, e.g. "openai · gpt-6-luna"."""
     usage = getattr(reply, "usage_metadata", None) or {}
     totals["input"] += usage.get("input_tokens", 0) or 0
     totals["output"] += usage.get("output_tokens", 0) or 0
     logger.info(
-        "Planner %s (%s) round %s: %s in + %s out tokens, %.1fs",
-        provider, model_name(provider), round_number,
+        "Planner %s round %s: %s in + %s out tokens, %.1fs",
+        label, round_number,
         usage.get("input_tokens", "?"), usage.get("output_tokens", "?"), seconds,
     )
 
