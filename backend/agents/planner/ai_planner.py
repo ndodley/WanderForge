@@ -28,6 +28,8 @@ def build_ai_plan(req: dict, provider: str | None = None, fallbacks: list[str] |
     # Imported here, not at the top: agents.graph imports agents.planner, so a top-level import is circular.
     from agents.graph import run_planner_graph
 
+    from .tasks import CREATE_TRIP
+
     provider = provider or settings.PLANNER_PROVIDER
 
     try:
@@ -38,7 +40,7 @@ def build_ai_plan(req: dict, provider: str | None = None, fallbacks: list[str] |
     logger.info("Planner models: %s", " -> ".join(m.label for m in chain))
 
     try:
-        return run_planner_graph(chain, req)
+        return run_planner_graph(chain, req, CREATE_TRIP)
     except GraphRecursionError as exc:  # safety net; MAX_ROUNDS normally stops the graph first
         logger.error("Planner graph hit its step limit: %s", exc)
         raise PlannerError("The AI planner could not build a valid plan. Please try again.") from exc
