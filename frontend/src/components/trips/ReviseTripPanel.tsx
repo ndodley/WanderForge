@@ -1,0 +1,72 @@
+import type { ReviseTripState } from '../../hooks/trips/useReviseTrip'
+import { ErrorMessage } from '../common/ErrorMessage'
+import { Spinner } from '../common/Spinner'
+
+/** Example requests; "day 2" only appears for trips that have a day 2. */
+function ideasFor(numDays: number) {
+  const day = numDays >= 2 ? 2 : 1
+  return [`Make day ${day} cheaper`, 'Add more local street food', `Make day 1 more relaxed`, 'Swap a museum for time outdoors']
+}
+
+/** Owner-only box on the Trip Detail page: ask the agent to change part of the trip (Step A6). */
+export function ReviseTripPanel({ numDays, revise }: { numDays: number; revise: ReviseTripState }) {
+  const { instruction, setInstruction, revising, error, result, handleSubmit } = revise
+
+  if (revising) {
+    return (
+      <section className="card">
+        <Spinner label="Updating your trip…" />
+        <p className="text-center text-sm text-slate-400">
+          The agent is changing only what you asked for and re-checking the budget.
+        </p>
+      </section>
+    )
+  }
+
+  return (
+    <section className="card flex flex-col gap-3">
+      <div>
+        <h2 className="text-lg font-semibold text-slate-900">Change this trip</h2>
+        <p className="text-sm text-slate-500">Ask for a change. Days you don't mention stay exactly the same.</p>
+      </div>
+
+      {result && (
+        <p className="rounded-lg border border-teal-200 bg-teal-50 px-4 py-3 text-sm text-teal-800">
+          ✓ {result.summary}{' '}
+          <span className="text-teal-700">
+            (Updated: day {result.changedDays.join(', day ')})
+          </span>
+        </p>
+      )}
+
+      <form onSubmit={handleSubmit} className="flex flex-col gap-3 sm:flex-row">
+        <input
+          className="input"
+          placeholder='e.g. "Make day 2 cheaper"'
+          value={instruction}
+          onChange={(e) => setInstruction(e.target.value)}
+          maxLength={300}
+          aria-label="What should the agent change?"
+        />
+        <button className="btn shrink-0" type="submit">
+          Update trip
+        </button>
+      </form>
+
+      <div className="flex flex-wrap gap-2">
+        {ideasFor(numDays).map((idea) => (
+          <button
+            key={idea}
+            type="button"
+            onClick={() => setInstruction(idea)}
+            className="rounded-full border border-slate-300 px-3 py-1 text-xs text-slate-600 transition hover:border-teal-600 hover:text-teal-700"
+          >
+            {idea}
+          </button>
+        ))}
+      </div>
+
+      <ErrorMessage message={error} />
+    </section>
+  )
+}

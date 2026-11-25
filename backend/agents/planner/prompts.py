@@ -60,3 +60,74 @@ def build_budget_fix_prompt(result: dict) -> str:
 
 
 NUDGE_PROMPT = "Use the tools as described, and finish by calling TripPlan with the complete plan."
+
+
+# --- Follow-up edits (Step A6) ---
+
+REVISE_SYSTEM_PROMPT = """You are WanderForge, an expert travel planner. The traveler already has a saved trip
+and asks for a change. Edit the trip; do not plan a new one.
+
+How to work (tools):
+1. Read the current itinerary and the request. Decide which days must change and change ONLY those days.
+   If the request names days (e.g. "day 2"), change only those days.
+2. If the change depends on the weather and the trip has a start date, call get_weather once for the trip.
+3. Call calculate_budget with the estimated_cost of EVERY activity in the whole trip after your change
+   (the unchanged days plus your new days). If it says OVER budget, make your changed days cheaper and check again.
+4. Finish by calling TripRevision with only the days you changed, each one complete. Always end with TripRevision.
+
+Rules for the days you change:
+- Keep the same day_number as the day being replaced.
+- Use real, well-known places at the destination. Give each day 3 or 4 activities in time order: morning, afternoon, evening.
+- Label time_of_day correctly: breakfast is morning, lunch is afternoon, dinner is evening.
+- Day titles are short themes only, no dates or day numbers. Keep the day's weather note unless you looked up new weather.
+- estimated_cost is in US dollars for the WHOLE group, not per person. Use 0 for free activities.
+- Keep the whole trip at or below the budget. Accommodation and flights are NOT included.
+- change_summary: one friendly sentence about what changed. trip_summary: the trip summary rewritten for the whole trip.
+- Write in plain, friendly English. No markdown."""
+
+
+def build_revise_prompt(req: dict) -> str:
+    """The saved trip plus the traveler's request, as the first message for a follow-up edit."""
+    start = req.get("start_date")
+    lines = [
+        f"Destination: {req['destination']}",
+        f"Travelers: {req['travelers']}",
+        f"Total budget for activities and food (USD, whole group): {float(req['budget']):.0f}",
+        f"Interests: {req.get('interests') or 'no preference'}",
+        f"Start date: {start} (use get_weather if the change depends on the weather)" if start
+        else "Start date: not set (skip get_weather)",
+        "",
+        f"Current itinerary ({req['num_days']} days, total ${sum(_day_cost(d) for d in req['current_days']):,.0f}):",
+    ]
+    for day in req["current_days"]:
+        lines.append(f"Day {day['day_number']}: {day['title']} (${_day_cost(day):,.0f})")
+        if day.get("weather"):
+            lines.append(f"  weather: {day['weather']}")
+        for activity in day["activities"]:
+            where = f" ({activity['location']})" if activity.get("location") else ""
+            lines.append(f"  - {activity['time_of_day']}: {activity['name']}{where} "
+                         f"[{activity['category']}] ${float(activity['estimated_cost']):,.0f}")
+    lines += ["", f'Traveler\'s request: "{req["instruction"]}"']
+    return "Edit this trip:\n" + "\n".join(lines)
+
+
+def build_revise_fix_prompt(problem: str, num_days: int) -> str:
+    """Sent back when a revision breaks a rule, so the model can correct itself."""
+    return (
+        f"Your revision was rejected: {problem}. Call TripRevision again with only the days you changed "
+        f"(day_number between 1 and {num_days}), each one complete with its activities."
+    )
+
+
+def _day_cost(day: dict) -> float:
+    return sum(float(a["estimated_cost"]) for a in day["activities"])
+
+
+def build_revise_budget_fix_prompt(result: dict) -> str:
+    """Sent back when the whole trip is over budget after a revision."""
+    return (
+        f"Your revision was rejected: after your change the whole trip totals ${result['total']:,.0f}, which is "
+        f"${-result['remaining']:,.0f} over the ${result['budget']:,.0f} budget. Make the days you changed cheaper "
+        "(replace expensive activities with cheaper or free ones), check with calculate_budget, then call "
+        "TripRevision again with only the days you changed."
+    )

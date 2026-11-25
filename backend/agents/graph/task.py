@@ -24,6 +24,7 @@ class AgentTask:
     fix_prompt: Callable[[str, dict], str]               # (problem, req) -> message asking the model to fix it
     budget_costs: Callable[[Any, dict], list[float]]     # (answer, req) -> every activity cost in the final trip
     to_result: Callable[[Any, dict, list[dict]], dict]   # (answer, req, tool_log) -> the result dict
+    budget_fix_prompt: Callable[[dict], str] | None = None  # budget result -> "over budget" message (default: TripPlan wording)
 
     @property
     def final_tool_name(self) -> str:

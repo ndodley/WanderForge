@@ -48,3 +48,19 @@ class TripPlan(BaseModel):
     title: str = Field(description="Catchy trip title, e.g. 'Rome: History and Pasta in 2 Days'.")
     summary: str = Field(description="Two or three sentences describing the trip and how it fits the interests and budget.")
     days: list[DayPlan] = Field(description="Exactly one entry per day of the trip.")
+
+
+class TripRevision(BaseModel):
+    """Final answer for a follow-up edit (Step A6): only the days that changed."""
+
+    changed_days: list[DayPlan] = Field(
+        description="Only the days you rewrote, each one complete with all its activities. Use the same "
+        "day_number as the day it replaces. Do not include days that stay the same."
+    )
+    change_summary: str = Field(
+        description="One friendly sentence for the traveler about what changed, "
+        "e.g. 'Day 2 now uses free walks and a market lunch, saving $85.'"
+    )
+    trip_summary: str = Field(
+        description="The trip's two or three sentence summary, rewritten so it matches the whole trip after the change."
+    )

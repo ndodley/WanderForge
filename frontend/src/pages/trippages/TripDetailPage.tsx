@@ -5,9 +5,11 @@ import { ReviewForm } from '../../components/reviews/ReviewForm'
 import { ReviewList } from '../../components/reviews/ReviewList'
 import { BudgetCard } from '../../components/trips/BudgetCard'
 import { DayCard } from '../../components/trips/DayCard'
+import { ReviseTripPanel } from '../../components/trips/ReviseTripPanel'
 import { TripActions } from '../../components/trips/TripActions'
 import { TripSummaryCard } from '../../components/trips/TripSummaryCard'
 import { useReviews } from '../../hooks/reviews/useReviews'
+import { useReviseTrip } from '../../hooks/trips/useReviseTrip'
 import { useTripDetail } from '../../hooks/trips/useTripDetail'
 import { formatDate, plural, tripDayDate } from '../../utils/format'
 
@@ -16,6 +18,8 @@ export function TripDetailPage() {
   const detail = useTripDetail(tripId)
   // After a review is saved, reload the trip so the average rating updates.
   const { reviews, myReview, submitReview } = useReviews(tripId, detail.refreshTrip)
+  // Follow-up edits (owner only): after the agent changes some days, reload the trip.
+  const revise = useReviseTrip(tripId, detail.refreshTrip)
 
   const { trip, loading, error, isOwner } = detail
   if (loading) return <Spinner label="Loading trip…" />
@@ -61,11 +65,19 @@ export function TripDetailPage() {
         <BudgetCard totalCost={trip.total_cost} budget={trip.budget} isPublic={trip.is_public} />
       </section>
 
+      {/* Follow-up edits: only the owner can ask the agent to change the trip */}
+      {isOwner && <ReviseTripPanel numDays={trip.num_days} revise={revise} />}
+
       {/* Itinerary */}
       <section className="flex flex-col gap-4">
         <h2 className="text-xl font-semibold text-slate-900">Itinerary</h2>
         {trip.days.map((day) => (
-          <DayCard key={day.id} day={day} date={tripDayDate(trip.start_date, day.day_number)} />
+          <DayCard
+            key={day.id}
+            day={day}
+            date={tripDayDate(trip.start_date, day.day_number)}
+            updated={revise.result?.changedDays.includes(day.day_number) ?? false}
+          />
         ))}
       </section>
 

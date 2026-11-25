@@ -210,3 +210,34 @@ Content-Type: application/json
   "interests": "art, food",
   "start_date": "2027-02-02"
 }
+
+### ===================== Step A6: follow-up edits =====================
+
+### 27. Log in as demo for Step A6 (send this FIRST) -> 200
+# @name editLogin
+POST http://127.0.0.1:8000/api/auth/login/
+Content-Type: application/json
+
+{
+  "email": "demo@wanderforge.dev",
+  "password": "Demo#2026"
+}
+
+### 28. Change one day of YOUR trip -> 200 with changed_days, change_summary and the updated trip
+###     (use an id from My Trips with at least 2 days; another user's trip -> 404; ~15-40 s)
+POST {{agents}}/trips/10/revise/
+Authorization: Bearer {{editLogin.response.body.access}}
+Content-Type: application/json
+
+{
+  "instruction": "Make day 2 cheaper"
+}
+
+### 29. Too-short instruction -> 400
+POST {{agents}}/trips/10/revise/
+Authorization: Bearer {{editLogin.response.body.access}}
+Content-Type: application/json
+
+{
+  "instruction": "x"
+}

@@ -1,5 +1,6 @@
 """
 Entry point for planning a trip. The API view and the plan_trip command call build_plan().
+Follow-up edits (Step A6) call revise_plan().
 
 PLANNER_MODE in .env chooses how:
 - "ai"   (default): an LLM writes the itinerary (ai_planner.py).
@@ -11,7 +12,8 @@ view, the database and the React pages do not change.
 
 from django.conf import settings
 
-from .ai_planner import build_ai_plan
+from .ai_planner import build_ai_plan, run_ai_task
+from .errors import PlannerError
 from .stub_planner import build_stub_plan
 
 
@@ -22,3 +24,17 @@ def build_plan(req: dict, mode: str | None = None, provider: str | None = None,
     if mode == "stub":
         return build_stub_plan(req)
     return build_ai_plan(req, provider, fallbacks)
+
+
+def revise_plan(req: dict, mode: str | None = None, provider: str | None = None,
+                fallbacks: list[str] | None = None) -> dict:
+    """
+    Change part of a saved trip (Step A6). req = the saved trip + "instruction", e.g. "Make day 2 cheaper".
+    Returns {"changed_days", "change_summary", "summary", "days"} for trips.services.apply_revision().
+    """
+    mode = mode or settings.PLANNER_MODE
+    if mode == "stub":
+        raise PlannerError("Editing a trip needs the AI planner (set PLANNER_MODE=ai).")
+    from .tasks import REVISE_TRIP
+
+    return run_ai_task(REVISE_TRIP, req, provider, fallbacks)
