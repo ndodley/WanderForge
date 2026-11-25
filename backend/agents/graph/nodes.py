@@ -135,7 +135,7 @@ def make_check_budget(task: AgentTask):
             "tool_log": [entry],
             "answer": None,
             "budget_fixes": state["budget_fixes"] + 1,
-            "messages": [ToolMessage(build_budget_fix_prompt(result), tool_call_id=call["id"])],
+            "messages": [ToolMessage((task.budget_fix_prompt or build_budget_fix_prompt)(result), tool_call_id=call["id"])],
         }
 
     return check_budget

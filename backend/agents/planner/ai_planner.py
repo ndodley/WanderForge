@@ -24,11 +24,16 @@ logger = logging.getLogger(__name__)
 
 
 def build_ai_plan(req: dict, provider: str | None = None, fallbacks: list[str] | None = None) -> dict:
-    """provider and fallbacks override .env (plan_trip --provider / --no-fallback)."""
+    """Plan a new trip. provider and fallbacks override .env (plan_trip --provider / --no-fallback)."""
+    from .tasks import CREATE_TRIP
+
+    return run_ai_task(CREATE_TRIP, req, provider, fallbacks)
+
+
+def run_ai_task(task, req: dict, provider: str | None = None, fallbacks: list[str] | None = None) -> dict:
+    """Run any AgentTask (CREATE_TRIP, REVISE_TRIP) through the graph with the model fallback chain."""
     # Imported here, not at the top: agents.graph imports agents.planner, so a top-level import is circular.
     from agents.graph import run_planner_graph
-
-    from .tasks import CREATE_TRIP
 
     provider = provider or settings.PLANNER_PROVIDER
 
@@ -40,7 +45,7 @@ def build_ai_plan(req: dict, provider: str | None = None, fallbacks: list[str] |
     logger.info("Planner models: %s", " -> ".join(m.label for m in chain))
 
     try:
-        return run_planner_graph(chain, req, CREATE_TRIP)
+        return run_planner_graph(chain, req, task)
     except GraphRecursionError as exc:  # safety net; MAX_ROUNDS normally stops the graph first
         logger.error("Planner graph hit its step limit: %s", exc)
         raise PlannerError("The AI planner could not build a valid plan. Please try again.") from exc
