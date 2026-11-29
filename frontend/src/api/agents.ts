@@ -1,4 +1,5 @@
 import { api } from './client'
+import { streamApi, type AgentEvent } from './stream'
 import type { TripDetail } from './trips'
 
 export type PlanRequest = {
@@ -24,4 +25,19 @@ export type RevisionResult = {
 /** Owner only: asks the agent to change part of a saved trip, e.g. "Make day 2 cheaper". */
 export function reviseTrip(tripId: number, instruction: string) {
   return api<RevisionResult>(`/agents/trips/${tripId}/revise/`, { method: 'POST', body: { instruction } })
+}
+
+// --- Live progress (Step A7): same work as above, with the agent's steps streamed ---
+
+export type PlanDone = { type: 'done'; trip: TripDetail }
+export type ReviseDone = { type: 'done' } & RevisionResult
+
+/** Plans a trip and reports each agent step through onEvent. Resolves with the saved trip. */
+export function planTripStream(request: PlanRequest, onEvent: (event: AgentEvent) => void) {
+  return streamApi<PlanDone>('/agents/plan/stream/', request, onEvent)
+}
+
+/** Owner only: changes part of a trip and reports each agent step through onEvent. */
+export function reviseTripStream(tripId: number, instruction: string, onEvent: (event: AgentEvent) => void) {
+  return streamApi<ReviseDone>(`/agents/trips/${tripId}/revise/stream/`, { instruction }, onEvent)
 }

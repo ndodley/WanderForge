@@ -30,20 +30,38 @@ def build_ai_plan(req: dict, provider: str | None = None, fallbacks: list[str] |
     return run_ai_task(CREATE_TRIP, req, provider, fallbacks)
 
 
-def run_ai_task(task, req: dict, provider: str | None = None, fallbacks: list[str] | None = None) -> dict:
-    """Run any AgentTask (CREATE_TRIP, REVISE_TRIP) through the graph with the model fallback chain."""
-    # Imported here, not at the top: agents.graph imports agents.planner, so a top-level import is circular.
-    from agents.graph import run_planner_graph
+def stream_ai_task(task, req: dict, provider: str | None = None, fallbacks: list[str] | None = None):
+    """
+    Like run_ai_task, but a generator (Step A7): yields live progress events while the agent works,
+    then {"type": "result", "result": {...}}. Raises PlannerError if the agent fails.
+    """
+    from agents.graph import stream_planner_graph
 
+    chain = _build_chain_or_fail(provider, fallbacks)
+    try:
+        yield from stream_planner_graph(chain, req, task)
+    except GraphRecursionError as exc:  # safety net; MAX_ROUNDS normally stops the graph first
+        logger.error("Planner graph hit its step limit: %s", exc)
+        raise PlannerError("The AI planner could not build a valid plan. Please try again.") from exc
+
+
+def _build_chain_or_fail(provider: str | None, fallbacks: list[str] | None):
     provider = provider or settings.PLANNER_PROVIDER
-
     try:
         chain = build_chain(provider, fallbacks)
     except Exception as exc:  # missing key or model in .env
         logger.error("Planner LLM is not configured: %s", exc)
         raise PlannerError("The AI planner is not configured on the server.") from exc
     logger.info("Planner models: %s", " -> ".join(m.label for m in chain))
+    return chain
 
+
+def run_ai_task(task, req: dict, provider: str | None = None, fallbacks: list[str] | None = None) -> dict:
+    """Run any AgentTask (CREATE_TRIP, REVISE_TRIP) through the graph with the model fallback chain."""
+    # Imported here, not at the top: agents.graph imports agents.planner, so a top-level import is circular.
+    from agents.graph import run_planner_graph
+
+    chain = _build_chain_or_fail(provider, fallbacks)
     try:
         return run_planner_graph(chain, req, task)
     except GraphRecursionError as exc:  # safety net; MAX_ROUNDS normally stops the graph first

@@ -16,6 +16,7 @@ This small version logs every switch, e.g. "openai · gpt-6-luna failed (503 bus
 import logging
 import re
 from dataclasses import dataclass
+from typing import Callable
 
 from django.conf import settings
 from langchain_core.language_models.chat_models import BaseChatModel
@@ -67,10 +68,12 @@ def build_chain(primary: str, fallbacks: list[str] | None = None, temperature: f
     return [ModelOption(f"{provider} · {model}", llm) for provider, model, llm in configured]
 
 
-def invoke_with_fallback(agents: list[tuple[str, object]], messages: list, start: int = 0):
+def invoke_with_fallback(agents: list[tuple[str, object]], messages: list, start: int = 0,
+                         on_failure: Callable[[str, str, str | None], None] | None = None):
     """
     Try each (label, agent) from `start`. Returns (reply, index of the model that answered).
     Raises the last error if every model fails.
+    on_failure(label, reason, next_label) is called for each failed model (Step A7 live progress).
     """
     last_error = None
     for i in range(start, len(agents)):
@@ -80,8 +83,11 @@ def invoke_with_fallback(agents: list[tuple[str, object]], messages: list, start
         except Exception as exc:  # outage, 503 busy, 429 rate limit, timeout, bad key...
             last_error = exc
             next_label = agents[i + 1][0] if i + 1 < len(agents) else None
-            logger.warning("%s failed (%s); %s", label, describe_error(exc),
+            reason = describe_error(exc)
+            logger.warning("%s failed (%s); %s", label, reason,
                            f"trying {next_label}" if next_label else "no fallback left")
+            if on_failure:
+                on_failure(label, reason, next_label)
     raise last_error
 
 

@@ -1,6 +1,7 @@
 """
 Entry point for planning a trip. The API view and the plan_trip command call build_plan().
 Follow-up edits (Step A6) call revise_plan().
+Live progress (Step A7): stream_plan() / stream_revision() yield events while the agent works.
 
 PLANNER_MODE in .env chooses how:
 - "ai"   (default): an LLM writes the itinerary (ai_planner.py).
@@ -12,7 +13,7 @@ view, the database and the React pages do not change.
 
 from django.conf import settings
 
-from .ai_planner import build_ai_plan, run_ai_task
+from .ai_planner import build_ai_plan, run_ai_task, stream_ai_task
 from .errors import PlannerError
 from .stub_planner import build_stub_plan
 
@@ -38,3 +39,25 @@ def revise_plan(req: dict, mode: str | None = None, provider: str | None = None,
     from .tasks import REVISE_TRIP
 
     return run_ai_task(REVISE_TRIP, req, provider, fallbacks)
+
+
+def stream_plan(req: dict, mode: str | None = None):
+    """Generator version of build_plan(): progress events, then {"type": "result", "result": plan}."""
+    mode = mode or settings.PLANNER_MODE
+    if mode == "stub":
+        yield {"type": "step", "text": "Using the stub planner (no AI)"}
+        yield {"type": "result", "result": build_stub_plan(req)}
+        return
+    from .tasks import CREATE_TRIP
+
+    yield from stream_ai_task(CREATE_TRIP, req)
+
+
+def stream_revision(req: dict, mode: str | None = None):
+    """Generator version of revise_plan(): progress events, then {"type": "result", "result": revision}."""
+    mode = mode or settings.PLANNER_MODE
+    if mode == "stub":
+        raise PlannerError("Editing a trip needs the AI planner (set PLANNER_MODE=ai).")
+    from .tasks import REVISE_TRIP
+
+    yield from stream_ai_task(REVISE_TRIP, req)
