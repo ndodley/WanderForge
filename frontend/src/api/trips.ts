@@ -44,6 +44,7 @@ export type TripDetail = TripSummary & {
   start_date: string | null
   interests: string
   summary: string
+  planned_with: string // AI model(s) that wrote the plan, e.g. "gpt-6-luna"; empty for stub/sample trips
   days: Day[]
   updated_at: string
 }

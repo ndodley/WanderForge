@@ -1,8 +1,9 @@
 from django.urls import path
 
-from .api.views import PlanTripStreamView, PlanTripView, ReviseTripStreamView, ReviseTripView
+from .api.views import ModelChoicesView, PlanTripStreamView, PlanTripView, ReviseTripStreamView, ReviseTripView
 
 urlpatterns = [
+    path("models/", ModelChoicesView.as_view(), name="model_choices"),  # model picker
     path("plan/", PlanTripView.as_view(), name="plan_trip"),
     path("trips/<int:pk>/revise/", ReviseTripView.as_view(), name="revise_trip"),
     # Live progress (Step A7): same work, streamed as Server-Sent Events

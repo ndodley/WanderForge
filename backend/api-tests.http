@@ -267,3 +267,34 @@ Content-Type: application/json
 {
   "instruction": "Make day 1 more relaxed"
 }
+
+### ===================== Model picker =====================
+
+### 32. Models the user may pick -> 200 {"default": "openai:gpt-6-luna", "mode": "ai", "models": [...]}
+GET {{agents}}/models/
+Authorization: Bearer {{editLogin.response.body.access}}
+
+### 33. Plan with a chosen model -> 201; "planned_with" shows the model (e.g. "gpt-5.4-mini")
+POST {{agents}}/plan/
+Authorization: Bearer {{editLogin.response.body.access}}
+Content-Type: application/json
+
+{
+  "destination": "Prague, Czechia",
+  "num_days": 1,
+  "travelers": 1,
+  "budget": 200,
+  "model": "openai:gpt-5.4-mini"
+}
+
+### 34. A model that isn't on the list -> 400 {"model": ["Choose one of the available models."]}
+POST {{agents}}/plan/
+Authorization: Bearer {{editLogin.response.body.access}}
+Content-Type: application/json
+
+{
+  "destination": "Prague, Czechia",
+  "num_days": 1,
+  "budget": 200,
+  "model": "openai:gpt-6-sol"
+}

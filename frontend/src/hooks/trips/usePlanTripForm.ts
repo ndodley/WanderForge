@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router'
 import { planTripStream } from '../../api/agents'
 import { errorMessage } from '../../api/errors'
 import { useAgentStream } from '../agents/useAgentStream'
+import { useModelChoices } from '../agents/useModelChoices'
 
 export const INTEREST_IDEAS = ['food', 'history', 'museums', 'nature', 'nightlife', 'shopping', 'art', 'beaches']
 
@@ -17,6 +18,8 @@ export function usePlanTripForm() {
   const [budget, setBudget] = useState('1000')
   const [interests, setInterests] = useState('')
   const [startDate, setStartDate] = useState('')
+  const [model, setModel] = useState('') // '' = the server's default model
+  const modelChoices = useModelChoices()
   const [error, setError] = useState('')
   const [planning, setPlanning] = useState(false)
   const progress = useAgentStream() // live steps while the agent works (Step A7)
@@ -43,6 +46,7 @@ export function usePlanTripForm() {
         budget: Number(budget),
         interests: interests.trim(),
         start_date: startDate || null,
+        ...(model ? { model } : {}),
       }
       const { trip } = await planTripStream(request, progress.onEvent)
       navigate(`/trips/${trip.id}`)
@@ -65,6 +69,9 @@ export function usePlanTripForm() {
     setInterests,
     startDate,
     setStartDate,
+    model,
+    setModel,
+    modelChoices,
     addInterest,
     error,
     planning,

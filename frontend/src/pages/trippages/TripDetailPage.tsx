@@ -45,6 +45,7 @@ export function TripDetailPage() {
               {trip.start_date && ` · starts ${formatDate(trip.start_date)}`}
               {!isOwner && ` · by ${trip.owner_username}`}
             </p>
+            {trip.planned_with && <p className="mt-1 text-sm text-slate-400">Planned with {trip.planned_with}</p>}
           </div>
           <TripActions
             isOwner={isOwner}
