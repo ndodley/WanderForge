@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
-import { planTrip } from '../../api/agents'
+import { planTripStream } from '../../api/agents'
 import { errorMessage } from '../../api/errors'
+import { useAgentStream } from '../agents/useAgentStream'
 
 export const INTEREST_IDEAS = ['food', 'history', 'museums', 'nature', 'nightlife', 'shopping', 'art', 'beaches']
 
-/** State and submit logic for the Plan a Trip form. On success, opens the new trip. */
+/** State and submit logic for the Plan a Trip form. Shows the agent's live steps, then opens the new trip. */
 export function usePlanTripForm() {
   const navigate = useNavigate()
 
@@ -18,6 +19,7 @@ export function usePlanTripForm() {
   const [startDate, setStartDate] = useState('')
   const [error, setError] = useState('')
   const [planning, setPlanning] = useState(false)
+  const progress = useAgentStream() // live steps while the agent works (Step A7)
 
   /** Adds a quick-pick interest like "history" if it isn't already listed. */
   function addInterest(idea: string) {
@@ -31,16 +33,18 @@ export function usePlanTripForm() {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     setError('')
+    progress.reset()
     setPlanning(true)
     try {
-      const trip = await planTrip({
+      const request = {
         destination: destination.trim(),
         num_days: Number(numDays),
         travelers: Number(travelers),
         budget: Number(budget),
         interests: interests.trim(),
         start_date: startDate || null,
-      })
+      }
+      const { trip } = await planTripStream(request, progress.onEvent)
       navigate(`/trips/${trip.id}`)
     } catch (err) {
       setError(errorMessage(err))
@@ -64,6 +68,7 @@ export function usePlanTripForm() {
     addInterest,
     error,
     planning,
+    steps: progress.steps,
     handleSubmit,
   }
 }

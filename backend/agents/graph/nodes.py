@@ -9,6 +9,7 @@ The steps (nodes) of the planner graph (Step A4). Each one takes the state and r
     nudge          remind the model to use its tools (only if it replied with plain text)
 
 Nodes that depend on the job are built by make_*(task), so one graph serves every AgentTask (task.py).
+Since Step A7 each node also reports live progress with emit() (progress.py).
 """
 
 import json
@@ -23,6 +24,7 @@ from agents.planner.logging_utils import log_usage, short_args
 from agents.planner.prompts import NUDGE_PROMPT, build_budget_fix_prompt
 from agents.tools import TOOLS_BY_NAME, compute_budget
 
+from .progress import emit, model_short_name
 from .state import PlannerState
 from .task import AgentTask
 
@@ -64,10 +66,12 @@ def make_call_model(agents: list[tuple[str, object]]):
             logger.warning("Planner gave up after %s rounds without an approved plan", MAX_ROUNDS)
             raise PlannerError("The AI planner could not build a valid plan. Please try again.")
 
+        emit(f"Asking {model_short_name(agents[state['model_index']][0])} (round {round_number})")
         start = time.perf_counter()
         try:
             # Starts with the model that answered last time, so after a switch we don't retry the failed one.
-            reply, index = invoke_with_fallback(agents, state["messages"], start=state["model_index"])
+            reply, index = invoke_with_fallback(agents, state["messages"], start=state["model_index"],
+                                                on_failure=_report_model_failure)
         except Exception as exc:  # every model failed: outage, rate limit, invalid key...
             logger.error("Planner: every model failed; last error: %s", exc)
             raise PlannerError("The AI planner is unavailable right now. Please try again in a minute.") from exc
@@ -94,6 +98,7 @@ def make_run_tools(task: AgentTask):
             if isinstance(result, dict) and "error" in result:
                 logger.warning("Planner round %s: %s returned an error: %s", state["rounds"], call["name"], result["error"])
             messages.append(ToolMessage(json.dumps(result, default=str), tool_call_id=call["id"]))
+            _report_tool(call["name"], call["args"], result)
         return {"messages": messages, "tool_log": log}
 
     return run_tools
@@ -109,7 +114,10 @@ def make_validate_plan(task: AgentTask):
         answer, problem = task.validate(call["args"], state["req"])
         if answer is None:
             logger.warning("Planner round %s: plan rejected: %s", state["rounds"], problem)
+            emit(f"The answer had a problem ({problem[:80]}); asking the AI to fix it", "warning")
             messages.append(ToolMessage(task.fix_prompt(problem, state["req"]), tool_call_id=call["id"]))
+        elif task.describe_answer:
+            emit(task.describe_answer(answer))
         return {"messages": messages, "answer": answer}
 
     return validate_plan
@@ -125,10 +133,14 @@ def make_check_budget(task: AgentTask):
         logger.info("Planner budget check: %s", result["message"])
 
         if result["within_budget"]:
+            emit(f"Budget check passed: ${result['total']:,.0f} of ${result['budget']:,.0f} (${result['remaining']:,.0f} left)")
             return {"tool_log": [entry]}
+        over = f"${-result['remaining']:,.0f} over the ${result['budget']:,.0f} budget"
         if state["budget_fixes"] >= MAX_BUDGET_FIXES:
             logger.warning("Planner: still over budget after %s fixes; keeping the last plan", MAX_BUDGET_FIXES)
+            emit(f"Still {over} after {MAX_BUDGET_FIXES} tries; keeping this version", "warning")
             return {"tool_log": [entry]}
+        emit(f"{over}; asking the AI to make it cheaper", "warning")
 
         call = final_calls(state, task)[-1]
         return {
@@ -157,7 +169,32 @@ def make_finish(task: AgentTask):
 
 def nudge(state: PlannerState) -> dict:
     """Shouldn't happen with tool_choice="any", but if the model replies with text, remind it."""
+    emit("The AI answered in plain text; reminding it to use its tools", "warning")
     return {"messages": [HumanMessage(NUDGE_PROMPT)]}
+
+
+def _report_model_failure(label: str, reason: str, next_label: str | None) -> None:
+    """Live progress for the model fallback chain (Step A5)."""
+    name = model_short_name(label)
+    if next_label:
+        emit(f"{name} failed ({reason}); switching to {model_short_name(next_label)}", "warning")
+    else:
+        emit(f"{name} failed ({reason}); no backup model left", "warning")
+
+
+def _report_tool(name: str, args: dict, result) -> None:
+    """One short live-progress line per tool call."""
+    if isinstance(result, dict) and "error" in result:
+        emit(f"{name} didn't work ({str(result['error'])[:80]}); the AI will continue without it", "warning")
+    elif name == "get_weather" and isinstance(result, dict):
+        conditions = list(dict.fromkeys(day["conditions"] for day in result.get("days", [])))
+        kind = "typical weather from last year" if result.get("source") == "archive" else "forecast"
+        emit(f"Checked the weather in {args.get('city', 'the destination')} ({kind}): {', '.join(conditions) or 'no data'}")
+    elif name == "calculate_budget" and isinstance(result, dict):
+        status = "within budget" if result.get("within_budget") else "over budget"
+        emit(f"Added up the costs: ${result.get('total', 0):,.0f} of ${result.get('budget', 0):,.0f} ({status})")
+    else:
+        emit(f"Ran {name}")
 
 
 def _run_tool(name: str, args: dict, task: AgentTask) -> dict:

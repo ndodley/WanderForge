@@ -241,3 +241,29 @@ Content-Type: application/json
 {
   "instruction": "x"
 }
+
+### ===================== Step A7: live progress (Server-Sent Events) =====================
+### The response arrives in small "data: {...}" pieces while the agent works.
+### The REST Client shows the whole stream when it ends. Log in with request 27 first.
+
+### 30. Plan a trip with live progress -> step events, then {"type": "done", "trip": {...}}
+POST {{agents}}/plan/stream/
+Authorization: Bearer {{editLogin.response.body.access}}
+Content-Type: application/json
+
+{
+  "destination": "Rome, Italy",
+  "num_days": 2,
+  "travelers": 2,
+  "budget": 600,
+  "interests": "history, food"
+}
+
+### 31. Edit a trip with live progress -> step events, then {"type": "done", "changed_days": [...], ...}
+POST {{agents}}/trips/10/revise/stream/
+Authorization: Bearer {{editLogin.response.body.access}}
+Content-Type: application/json
+
+{
+  "instruction": "Make day 1 more relaxed"
+}

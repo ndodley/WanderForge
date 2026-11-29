@@ -35,6 +35,8 @@ CREATE_TRIP = AgentTask(
     fix_prompt=lambda problem, req: build_fix_prompt(problem, req["num_days"]),
     budget_costs=plan_costs,
     to_result=to_plan_dict,
+    describe_answer=lambda plan: f"Plan ready: {len(plan.days)} days, "
+                                 f"{sum(len(day.activities) for day in plan.days)} activities",
 )
 
 
@@ -48,4 +50,6 @@ REVISE_TRIP = AgentTask(
     budget_costs=merged_costs,
     to_result=to_revision_dict,
     budget_fix_prompt=build_revise_budget_fix_prompt,
+    describe_answer=lambda revision: "Changed day " + ", ".join(
+        str(day.day_number) for day in sorted(revision.changed_days, key=lambda d: d.day_number)),
 )

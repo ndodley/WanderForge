@@ -55,6 +55,25 @@ def build_planner_graph(chain: list[ModelOption] | None = None, task: AgentTask 
     return graph.compile()
 
 
+def stream_planner_graph(chain: list[ModelOption], req: dict, task: AgentTask | None = None):
+    """
+    Like run_planner_graph, but a generator (Step A7): yields each progress event from emit()
+    while the graph runs, e.g. {"type": "step", "text": "..."}, then {"type": "result", "result": {...}}.
+    """
+    if task is None:
+        from agents.planner.tasks import CREATE_TRIP
+        task = CREATE_TRIP
+    graph = build_planner_graph(chain, task)
+    final_state = None
+    for mode, chunk in graph.stream(initial_state(req, task), {"recursion_limit": RECURSION_LIMIT},
+                                    stream_mode=["custom", "values"]):
+        if mode == "custom":
+            yield chunk              # a progress event from emit()
+        else:
+            final_state = chunk      # the full state after each step; the last one is the final state
+    yield {"type": "result", "result": final_state["result"]}
+
+
 def run_planner_graph(chain: list[ModelOption], req: dict, task: AgentTask | None = None) -> dict:
     """Run the graph for one request and return the task's result (default task: CREATE_TRIP)."""
     if task is None:

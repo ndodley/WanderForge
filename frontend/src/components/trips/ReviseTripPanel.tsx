@@ -1,6 +1,6 @@
 import type { ReviseTripState } from '../../hooks/trips/useReviseTrip'
 import { ErrorMessage } from '../common/ErrorMessage'
-import { Spinner } from '../common/Spinner'
+import { ProgressSteps } from '../common/ProgressSteps'
 
 /** Example requests; "day 2" only appears for trips that have a day 2. */
 function ideasFor(numDays: number) {
@@ -10,15 +10,16 @@ function ideasFor(numDays: number) {
 
 /** Owner-only box on the Trip Detail page: ask the agent to change part of the trip (Step A6). */
 export function ReviseTripPanel({ numDays, revise }: { numDays: number; revise: ReviseTripState }) {
-  const { instruction, setInstruction, revising, error, result, handleSubmit } = revise
+  const { instruction, setInstruction, revising, error, result, steps, handleSubmit } = revise
 
   if (revising) {
     return (
       <section className="card">
-        <Spinner label="Updating your trip…" />
-        <p className="text-center text-sm text-slate-400">
-          The agent is changing only what you asked for and re-checking the budget.
-        </p>
+        <ProgressSteps
+          title="Updating your trip…"
+          steps={steps}
+          note="The agent changes only what you asked for and re-checks the budget for the whole trip."
+        />
       </section>
     )
   }

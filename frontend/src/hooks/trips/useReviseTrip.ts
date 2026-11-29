@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
-import { reviseTrip } from '../../api/agents'
+import { reviseTripStream } from '../../api/agents'
 import { errorMessage } from '../../api/errors'
+import { useAgentStream } from '../agents/useAgentStream'
 
 export type RevisionNote = { changedDays: number[]; summary: string }
 
@@ -13,6 +14,7 @@ export function useReviseTrip(tripId: number, onRevised: () => Promise<void>) {
   const [revising, setRevising] = useState(false)
   const [error, setError] = useState('')
   const [result, setResult] = useState<RevisionNote | null>(null)
+  const progress = useAgentStream() // live steps while the agent works (Step A7)
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
@@ -23,9 +25,10 @@ export function useReviseTrip(tripId: number, onRevised: () => Promise<void>) {
     }
     setError('')
     setResult(null)
+    progress.reset()
     setRevising(true)
     try {
-      const res = await reviseTrip(tripId, text)
+      const res = await reviseTripStream(tripId, text, progress.onEvent)
       await onRevised()
       setResult({ changedDays: res.changed_days, summary: res.change_summary })
       setInstruction('')
@@ -36,7 +39,7 @@ export function useReviseTrip(tripId: number, onRevised: () => Promise<void>) {
     }
   }
 
-  return { instruction, setInstruction, revising, error, result, handleSubmit }
+  return { instruction, setInstruction, revising, error, result, steps: progress.steps, handleSubmit }
 }
 
 export type ReviseTripState = ReturnType<typeof useReviseTrip>

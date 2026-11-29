@@ -1,5 +1,5 @@
 import { ErrorMessage } from '../../components/common/ErrorMessage'
-import { Spinner } from '../../components/common/Spinner'
+import { ProgressSteps } from '../../components/common/ProgressSteps'
 import { INTEREST_IDEAS, usePlanTripForm } from '../../hooks/trips/usePlanTripForm'
 
 export function PlanTripPage() {
@@ -7,11 +7,12 @@ export function PlanTripPage() {
 
   if (form.planning) {
     return (
-      <div className="card mx-auto mt-10 max-w-md">
-        <Spinner label={`Planning your trip to ${form.destination}…`} />
-        <p className="text-center text-sm text-slate-400">
-          The AI is building your day-by-day itinerary. This can take up to a minute for longer trips.
-        </p>
+      <div className="card mx-auto mt-10 max-w-lg">
+        <ProgressSteps
+          title={`Planning your trip to ${form.destination}…`}
+          steps={form.steps}
+          note="This can take up to a minute for longer trips."
+        />
       </div>
     )
   }
