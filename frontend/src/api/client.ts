@@ -66,7 +66,11 @@ type RequestOptions = {
   retry?: boolean // set false for auth endpoints (login/logout) so they never loop
 }
 
-export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
+/**
+ * fetch() for our API with the access token attached, plus one refresh-and-retry on a 401.
+ * Returns the raw Response, so callers can read it as JSON (api() below) or as a stream.
+ */
+export async function authFetch(path: string, options: RequestOptions = {}): Promise<Response> {
   const { method = 'GET', body, retry = true } = options
 
   const send = (token: string | null) =>
@@ -90,6 +94,12 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
       onAuthFailure?.()
     }
   }
+  return res
+}
+
+/** Calls our API and returns the JSON body. Throws ApiError with a readable message on 4xx/5xx. */
+export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const res = await authFetch(path, options)
 
   const text = await res.text()
   const data: unknown = text ? JSON.parse(text) : undefined
