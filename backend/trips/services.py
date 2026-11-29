@@ -18,6 +18,8 @@ def create_trip_from_plan(owner, plan: dict) -> Trip:
         budget=Decimal(str(plan["budget"])),
         interests=plan.get("interests", ""),
         summary=plan.get("summary", ""),
+        # "openai · gpt-6-luna" -> "gpt-6-luna"; two models if a backup finished the plan
+        planned_with=" → ".join(label.split(" · ")[-1] for label in plan.get("models", []))[:200],
     )
 
     total = Decimal("0")

@@ -1,5 +1,6 @@
 import logging
 
+from django.conf import settings
 from django.shortcuts import get_object_or_404
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
@@ -10,6 +11,7 @@ from trips.models import Trip
 from trips.serializers import TripDetailSerializer
 from trips.services import apply_revision, create_trip_from_plan, trip_to_dict
 
+from agents.llm.choices import default_choice, fallbacks_for, model_choices
 from agents.planner import PlannerError, build_plan, revise_plan, stream_plan, stream_revision
 
 from .serializers import PlanRequestSerializer, ReviseRequestSerializer
@@ -27,8 +29,9 @@ class PlanTripView(APIView):
         serializer = PlanRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)          # 400 if the request is invalid
 
+        req, model, fallbacks = _split_model(serializer.validated_data)
         try:
-            plan = build_plan(serializer.validated_data)    # 1. the AI (or stub) makes a plan
+            plan = build_plan(req, provider=model, fallbacks=fallbacks)   # 1. the AI (or stub) makes a plan
         except PlannerError as exc:
             # 502 Bad Gateway: our server is fine, but the AI service it depends on failed.
             return Response({"detail": str(exc)}, status=status.HTTP_502_BAD_GATEWAY)
@@ -83,11 +86,12 @@ class PlanTripStreamView(APIView):
     def post(self, request):
         serializer = PlanRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)          # 400 before the stream starts
-        user, req = request.user, serializer.validated_data
+        user = request.user
+        req, model, fallbacks = _split_model(serializer.validated_data)
 
         def events():
             try:
-                for event in stream_plan(req):
+                for event in stream_plan(req, provider=model, fallbacks=fallbacks):
                     if event["type"] != "result":
                         yield event                         # live progress
                         continue
@@ -137,3 +141,30 @@ class ReviseTripStreamView(APIView):
                 yield {"type": "error", "detail": UNEXPECTED_ERROR}
 
         return sse_response(events())
+
+
+# --- Model picker ---
+
+class ModelChoicesView(APIView):
+    """GET the models users may pick on Plan a trip: {"default", "mode", "models": [{id, label, ...}]}."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        default = default_choice()
+        return Response({
+            "default": default.id if default else "",
+            "mode": settings.PLANNER_MODE,    # the picker is hidden in "stub" mode
+            "models": [
+                {"id": c.id, "label": c.label, "model": c.model, "provider": c.provider,
+                 "default": bool(default and c.id == default.id)}
+                for c in model_choices()
+            ],
+        })
+
+
+def _split_model(validated: dict) -> tuple[dict, str | None, list[str] | None]:
+    """Takes the picked model out of the request: (req for the planner, main model, its backups)."""
+    req = dict(validated)
+    model = req.pop("model", "") or None
+    return req, model, fallbacks_for(model) if model else None

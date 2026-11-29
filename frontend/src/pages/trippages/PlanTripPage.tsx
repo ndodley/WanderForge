@@ -1,5 +1,6 @@
 import { ErrorMessage } from '../../components/common/ErrorMessage'
 import { ProgressSteps } from '../../components/common/ProgressSteps'
+import { ModelSelect } from '../../components/trips/ModelSelect'
 import { INTEREST_IDEAS, usePlanTripForm } from '../../hooks/trips/usePlanTripForm'
 
 export function PlanTripPage() {
@@ -108,6 +109,8 @@ export function PlanTripPage() {
             ))}
           </div>
         </div>
+
+        <ModelSelect choices={form.modelChoices} value={form.model} onChange={form.setModel} />
 
         <div className="sm:col-span-2">
           <ErrorMessage message={form.error} />

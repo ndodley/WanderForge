@@ -42,7 +42,9 @@ class TripDetailSerializer(TripListSerializer):
     days = DaySerializer(many=True, read_only=True)
 
     class Meta(TripListSerializer.Meta):
-        fields = TripListSerializer.Meta.fields + ["start_date", "interests", "summary", "days", "updated_at"]
+        fields = TripListSerializer.Meta.fields + [
+            "start_date", "interests", "summary", "planned_with", "days", "updated_at",
+        ]
 
 
 class ReviewSerializer(serializers.ModelSerializer):

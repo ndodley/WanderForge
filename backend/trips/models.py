@@ -14,6 +14,7 @@ class Trip(models.Model):
     interests = models.CharField(max_length=300, blank=True)
     summary = models.TextField(blank=True)
     total_cost = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    planned_with = models.CharField(max_length=200, blank=True)  # AI model(s), e.g. "gpt-6-luna"; empty for stub/seed trips
     is_public = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

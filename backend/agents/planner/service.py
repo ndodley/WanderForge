@@ -41,7 +41,8 @@ def revise_plan(req: dict, mode: str | None = None, provider: str | None = None,
     return run_ai_task(REVISE_TRIP, req, provider, fallbacks)
 
 
-def stream_plan(req: dict, mode: str | None = None):
+def stream_plan(req: dict, mode: str | None = None, provider: str | None = None,
+                fallbacks: list[str] | None = None):
     """Generator version of build_plan(): progress events, then {"type": "result", "result": plan}."""
     mode = mode or settings.PLANNER_MODE
     if mode == "stub":
@@ -50,7 +51,7 @@ def stream_plan(req: dict, mode: str | None = None):
         return
     from .tasks import CREATE_TRIP
 
-    yield from stream_ai_task(CREATE_TRIP, req)
+    yield from stream_ai_task(CREATE_TRIP, req, provider, fallbacks)
 
 
 def stream_revision(req: dict, mode: str | None = None):

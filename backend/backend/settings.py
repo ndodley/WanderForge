@@ -148,6 +148,8 @@ PLANNER_PROVIDER = os.getenv("PLANNER_PROVIDER", "openai")  # which LLM writes i
 # Backups tried in order if the planner model fails (Step A5). "gemini" = GEMINI_MODEL; "gemini:<model>" = that model; empty = off
 PLANNER_FALLBACKS = [s.strip() for s in os.getenv("PLANNER_FALLBACKS", "gemini").split(",") if s.strip()]
 LLM_RETRIES_BEFORE_FALLBACK = int(os.getenv("LLM_RETRIES_BEFORE_FALLBACK", "0"))  # retries before switching to a backup
+# Models users may pick on Plan a trip, e.g. "openai:gpt-6-luna,gemini:gemini-3.6-flash". Empty = the planner chain above
+PLANNER_MODEL_CHOICES = [s.strip() for s in os.getenv("PLANNER_MODEL_CHOICES", "").split(",") if s.strip()]
 
 # --- Logging: show planner token usage and errors in the runserver terminal ---
 LOGGING = {

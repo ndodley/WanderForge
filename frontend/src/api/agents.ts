@@ -9,6 +9,7 @@ export type PlanRequest = {
   budget: number
   interests: string
   start_date: string | null
+  model?: string // model picker: an id from getModelChoices(); omit for the server's default
 }
 
 /** Asks the planner agent for an itinerary. Django saves it and returns the new trip. */
@@ -40,4 +41,21 @@ export function planTripStream(request: PlanRequest, onEvent: (event: AgentEvent
 /** Owner only: changes part of a trip and reports each agent step through onEvent. */
 export function reviseTripStream(tripId: number, instruction: string, onEvent: (event: AgentEvent) => void) {
   return streamApi<ReviseDone>(`/agents/trips/${tripId}/revise/stream/`, { instruction }, onEvent)
+}
+
+// --- Model picker ---
+
+export type ModelChoice = {
+  id: string // e.g. "gemini:gemini-3.6-flash" (sent back as PlanRequest.model)
+  label: string // e.g. "gemini-3.6-flash · Google"
+  model: string
+  provider: string
+  default: boolean
+}
+
+export type ModelChoices = { default: string; mode: 'ai' | 'stub'; models: ModelChoice[] }
+
+/** The models users may pick on Plan a trip. Only these are accepted by the server. */
+export function getModelChoices() {
+  return api<ModelChoices>('/agents/models/')
 }
