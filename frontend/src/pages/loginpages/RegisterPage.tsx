@@ -20,7 +20,7 @@ export function RegisterPage() {
             required
             autoFocus
           />
-          <span className="text-xs font-normal text-slate-500">Shown on your public trips and reviews.</span>
+          <span className="text-xs font-normal text-muted">Shown on your public trips and reviews.</span>
         </label>
         <label className="label">
           Email (used to log in)
@@ -59,9 +59,9 @@ export function RegisterPage() {
           {form.submitting ? 'Creating account…' : 'Sign up'}
         </button>
       </form>
-      <p className="mt-4 text-sm text-slate-500">
+      <p className="mt-4 text-sm text-muted">
         Already have an account?{' '}
-        <Link to="/login" className="font-medium text-teal-700">
+        <Link to="/login" className="font-medium text-brand">
           Log in
         </Link>
       </p>

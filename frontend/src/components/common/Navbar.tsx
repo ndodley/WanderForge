@@ -2,7 +2,7 @@ import { Link, NavLink, useNavigate } from 'react-router'
 import { useAuth } from '../../auth/useAuth'
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
-  isActive ? 'font-semibold text-slate-900' : 'text-slate-500 transition hover:text-slate-900'
+  isActive ? 'font-semibold text-ink' : 'text-muted transition hover:text-ink'
 
 export function Navbar() {
   const { user, logout } = useAuth()
@@ -14,9 +14,9 @@ export function Navbar() {
   }
 
   return (
-    <header className="border-b border-slate-200 bg-white">
+    <header className="border-b border-line bg-surface">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3">
-        <Link to="/" className="text-xl font-bold text-teal-700">
+        <Link to="/" className="text-xl font-bold text-brand">
           WanderForge
         </Link>
 
@@ -45,7 +45,7 @@ export function Navbar() {
         <div className="flex items-center gap-3 text-sm">
           {user ? (
             <>
-              <span className="text-slate-500">Hi, {user.username}</span>
+              <span className="text-muted">Hi, {user.username}</span>
               <button className="btn-outline py-1.5" onClick={handleLogout}>
                 Log out
               </button>

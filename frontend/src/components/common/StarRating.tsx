@@ -12,7 +12,7 @@ export function StarRating({ value, onChange, size = 'sm' }: StarRatingProps) {
     <div className={`flex ${textSize}`} aria-label={`${value} out of 5 stars`}>
       {[1, 2, 3, 4, 5].map((star) => {
         const filled = star <= Math.round(value)
-        const color = filled ? 'text-amber-400' : 'text-slate-300'
+        const color = filled ? 'text-amber-400' : 'text-dim'
         return onChange ? (
           <button
             key={star}

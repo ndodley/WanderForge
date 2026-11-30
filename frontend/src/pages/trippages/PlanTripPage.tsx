@@ -21,7 +21,7 @@ export function PlanTripPage() {
   return (
     <section className="card mx-auto max-w-2xl">
       <h1 className="page-title">Plan a trip</h1>
-      <p className="mt-1 mb-6 text-slate-500">Tell the agent what you want. It builds and saves the itinerary.</p>
+      <p className="mt-1 mb-6 text-muted">Tell the agent what you want. It builds and saves the itinerary.</p>
 
       <form onSubmit={form.handleSubmit} className="grid gap-4 sm:grid-cols-2">
         <label className="label sm:col-span-2">
@@ -102,7 +102,7 @@ export function PlanTripPage() {
                 key={idea}
                 type="button"
                 onClick={() => form.addInterest(idea)}
-                className="rounded-full border border-slate-300 px-3 py-1 text-xs font-normal text-slate-600 transition hover:border-teal-600 hover:text-teal-700"
+                className="rounded-full border border-line-strong px-3 py-1 text-xs font-normal text-secondary transition hover:border-brand-accent hover:text-brand"
               >
                 + {idea}
               </button>

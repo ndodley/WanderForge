@@ -9,7 +9,7 @@ export function MyFavoritesPage() {
     <section className="flex flex-col gap-6">
       <div>
         <h1 className="page-title">Favorites</h1>
-        <p className="mt-1 text-slate-500">Trips you saved with ♥.</p>
+        <p className="mt-1 text-muted">Trips you saved with ♥.</p>
       </div>
 
       <TripGrid

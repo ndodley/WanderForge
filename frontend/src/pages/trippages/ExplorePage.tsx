@@ -8,7 +8,7 @@ export function ExplorePage() {
     <section className="flex flex-col gap-6">
       <div>
         <h1 className="page-title">Explore</h1>
-        <p className="mt-1 text-slate-500">Public trips shared by WanderForge travelers.</p>
+        <p className="mt-1 text-muted">Public trips shared by WanderForge travelers.</p>
       </div>
 
       <TripGrid
