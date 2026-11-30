@@ -13,10 +13,10 @@ export function HomePage() {
   return (
     <div className="flex flex-col gap-16 py-8">
       <section className="flex flex-col items-center gap-6 text-center">
-        <h1 className="max-w-2xl text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl">
+        <h1 className="max-w-2xl text-4xl font-bold tracking-tight text-ink sm:text-5xl">
           Plan your next trip with AI
         </h1>
-        <p className="max-w-xl text-lg text-slate-500">
+        <p className="max-w-xl text-lg text-muted">
           Tell WanderForge where you want to go, your budget and what you love. An AI agent builds a day-by-day
           itinerary you can save, share and review.
         </p>
@@ -46,8 +46,8 @@ export function HomePage() {
         {steps.map((step) => (
           <div key={step.title} className="card text-center">
             <div className="text-3xl">{step.icon}</div>
-            <h2 className="mt-2 font-semibold text-slate-900">{step.title}</h2>
-            <p className="mt-1 text-sm text-slate-500">{step.text}</p>
+            <h2 className="mt-2 font-semibold text-ink">{step.title}</h2>
+            <p className="mt-1 text-sm text-muted">{step.text}</p>
           </div>
         ))}
       </section>

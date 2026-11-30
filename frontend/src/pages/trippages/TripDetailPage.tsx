@@ -34,18 +34,18 @@ export function TripDetailPage() {
     <article className="flex flex-col gap-8">
       {/* Header */}
       <header className="flex flex-col gap-4">
-        <Link to={isOwner ? '/my-trips' : '/explore'} className="text-sm text-teal-700">
+        <Link to={isOwner ? '/my-trips' : '/explore'} className="text-sm text-brand">
           ← Back to {isOwner ? 'My Trips' : 'Explore'}
         </Link>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="page-title">{trip.title}</h1>
-            <p className="mt-1 text-slate-500">
+            <p className="mt-1 text-muted">
               📍 {trip.destination} · {plural(trip.num_days, 'day')} · {plural(trip.travelers, 'traveler')}
               {trip.start_date && ` · starts ${formatDate(trip.start_date)}`}
               {!isOwner && ` · by ${trip.owner_username}`}
             </p>
-            {trip.planned_with && <p className="mt-1 text-sm text-slate-400">Planned with {trip.planned_with}</p>}
+            {trip.planned_with && <p className="mt-1 text-sm text-faint">Planned with {trip.planned_with}</p>}
           </div>
           <TripActions
             isOwner={isOwner}
@@ -71,7 +71,7 @@ export function TripDetailPage() {
 
       {/* Itinerary */}
       <section className="flex flex-col gap-4">
-        <h2 className="text-xl font-semibold text-slate-900">Itinerary</h2>
+        <h2 className="text-xl font-semibold text-ink">Itinerary</h2>
         {trip.days.map((day) => (
           <DayCard
             key={day.id}
@@ -84,8 +84,8 @@ export function TripDetailPage() {
 
       {/* Reviews: owners can't review their own trip */}
       <section className="flex flex-col gap-4">
-        <h2 className="text-xl font-semibold text-slate-900">
-          Reviews {trip.avg_rating !== null && <span className="text-base text-slate-500">· ★ {trip.avg_rating}</span>}
+        <h2 className="text-xl font-semibold text-ink">
+          Reviews {trip.avg_rating !== null && <span className="text-base text-muted">· ★ {trip.avg_rating}</span>}
         </h2>
         {!isOwner && <ReviewForm key={myReview?.id ?? 'new'} existing={myReview} onSave={submitReview} />}
         {reviews && <ReviewList reviews={reviews} />}

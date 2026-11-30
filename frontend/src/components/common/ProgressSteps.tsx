@@ -8,8 +8,8 @@ export function ProgressSteps({ title, steps, note }: { title: string; steps: Pr
   return (
     <div className="flex flex-col gap-4" role="status" aria-live="polite">
       <div className="flex items-center gap-3">
-        <div className="h-6 w-6 shrink-0 animate-spin rounded-full border-4 border-teal-100 border-t-teal-700" />
-        <p className="font-medium text-slate-800">{title}</p>
+        <div className="h-6 w-6 shrink-0 animate-spin rounded-full border-4 border-brand-tint border-t-brand" />
+        <p className="font-medium text-body">{title}</p>
       </div>
 
       {steps.length > 0 && (
@@ -20,15 +20,15 @@ export function ProgressSteps({ title, steps, note }: { title: string; steps: Pr
             return (
               <li
                 key={i}
-                className={`flex items-start gap-2 ${warning ? 'text-amber-700' : current ? 'text-slate-900' : 'text-slate-500'}`}
+                className={`flex items-start gap-2 ${warning ? 'text-amber-700' : current ? 'text-ink' : 'text-muted'}`}
               >
                 <span aria-hidden className="mt-0.5 flex w-4 shrink-0 justify-center">
                   {warning ? (
                     '⚠'
                   ) : current ? (
-                    <span className="mt-0.5 h-3.5 w-3.5 animate-spin rounded-full border-2 border-teal-100 border-t-teal-700" />
+                    <span className="mt-0.5 h-3.5 w-3.5 animate-spin rounded-full border-2 border-brand-tint border-t-brand" />
                   ) : (
-                    <span className="text-teal-700">✓</span>
+                    <span className="text-brand">✓</span>
                   )}
                 </span>
                 <span>{step.text}</span>
@@ -38,7 +38,7 @@ export function ProgressSteps({ title, steps, note }: { title: string; steps: Pr
         </ol>
       )}
 
-      {note && <p className="text-sm text-slate-400">{note}</p>}
+      {note && <p className="text-sm text-faint">{note}</p>}
     </div>
   )
 }

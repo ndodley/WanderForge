@@ -24,7 +24,7 @@ export function ModelSelect({ choices, value, onChange }: ModelSelectProps) {
           </option>
         ))}
       </select>
-      <span className="text-xs font-normal text-slate-500">If this model is busy, a backup model takes over.</span>
+      <span className="text-xs font-normal text-muted">If this model is busy, a backup model takes over.</span>
     </label>
   )
 }

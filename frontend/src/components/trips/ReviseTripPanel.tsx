@@ -27,14 +27,14 @@ export function ReviseTripPanel({ numDays, revise }: { numDays: number; revise: 
   return (
     <section className="card flex flex-col gap-3">
       <div>
-        <h2 className="text-lg font-semibold text-slate-900">Change this trip</h2>
-        <p className="text-sm text-slate-500">Ask for a change. Days you don't mention stay exactly the same.</p>
+        <h2 className="text-lg font-semibold text-ink">Change this trip</h2>
+        <p className="text-sm text-muted">Ask for a change. Days you don't mention stay exactly the same.</p>
       </div>
 
       {result && (
-        <p className="rounded-lg border border-teal-200 bg-teal-50 px-4 py-3 text-sm text-teal-800">
+        <p className="rounded-lg border border-brand-edge bg-brand-soft px-4 py-3 text-sm text-brand-strong">
           ✓ {result.summary}{' '}
-          <span className="text-teal-700">
+          <span className="text-brand">
             (Updated: day {result.changedDays.join(', day ')})
           </span>
         </p>
@@ -60,7 +60,7 @@ export function ReviseTripPanel({ numDays, revise }: { numDays: number; revise: 
             key={idea}
             type="button"
             onClick={() => setInstruction(idea)}
-            className="rounded-full border border-slate-300 px-3 py-1 text-xs text-slate-600 transition hover:border-teal-600 hover:text-teal-700"
+            className="rounded-full border border-line-strong px-3 py-1 text-xs text-secondary transition hover:border-brand-accent hover:text-brand"
           >
             {idea}
           </button>
