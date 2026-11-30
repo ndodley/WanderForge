@@ -14,7 +14,7 @@ export function DayCard({ day, date, updated = false }: { day: Day; date: string
           Day {day.day_number}
           {day.title && `: ${day.title}`}
           {updated && (
-            <span className="ml-2 rounded-full bg-brand px-2 py-0.5 align-middle text-xs font-medium text-white">
+            <span className="ml-2 rounded-full bg-brand-fill px-2 py-0.5 align-middle text-xs font-medium text-white">
               Updated
             </span>
           )}
@@ -25,7 +25,7 @@ export function DayCard({ day, date, updated = false }: { day: Day; date: string
         </span>
       </div>
       {day.weather && (
-        <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-3 py-1 text-sm text-sky-800">
+        <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-3 py-1 text-sm text-sky-800 dark:bg-sky-950/60 dark:text-sky-200">
           <span aria-hidden>{weatherIcon(day.weather)}</span>
           {day.weather}
         </p>

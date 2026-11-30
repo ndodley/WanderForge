@@ -26,7 +26,7 @@ export function TripCard({ trip, showOwner = false }: { trip: TripSummary; showO
       </p>
 
       <p className="text-sm">
-        <span className={overBudget ? 'font-medium text-red-600' : 'font-medium text-brand'}>
+        <span className={overBudget ? 'font-medium text-red-600 dark:text-red-400' : 'font-medium text-brand'}>
           {formatMoney(trip.total_cost)}
         </span>
         <span className="text-muted"> of {formatMoney(trip.budget)} budget</span>

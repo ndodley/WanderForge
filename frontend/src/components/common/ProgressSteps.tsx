@@ -20,7 +20,7 @@ export function ProgressSteps({ title, steps, note }: { title: string; steps: Pr
             return (
               <li
                 key={i}
-                className={`flex items-start gap-2 ${warning ? 'text-amber-700' : current ? 'text-ink' : 'text-muted'}`}
+                className={`flex items-start gap-2 ${warning ? 'text-amber-700 dark:text-amber-400' : current ? 'text-ink' : 'text-muted'}`}
               >
                 <span aria-hidden className="mt-0.5 flex w-4 shrink-0 justify-center">
                   {warning ? (

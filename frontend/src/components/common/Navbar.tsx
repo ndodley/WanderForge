@@ -1,5 +1,6 @@
 import { Link, NavLink, useNavigate } from 'react-router'
 import { useAuth } from '../../auth/useAuth'
+import { ThemeToggle } from './ThemeToggle'
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   isActive ? 'font-semibold text-ink' : 'text-muted transition hover:text-ink'
@@ -60,6 +61,7 @@ export function Navbar() {
               </Link>
             </>
           )}
+          <ThemeToggle />
         </div>
       </div>
     </header>

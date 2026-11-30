@@ -15,7 +15,7 @@ export function BudgetCard({ totalCost, budget, isPublic }: BudgetCardProps) {
       <h2 className="font-semibold text-ink">Budget</h2>
       <p className="mt-2 text-2xl font-bold text-ink">{formatMoney(totalCost)}</p>
       <p className="text-sm text-muted">estimated of {formatMoney(budget)}</p>
-      <p className={`mt-2 text-sm font-medium ${remaining >= 0 ? 'text-brand' : 'text-red-600'}`}>
+      <p className={`mt-2 text-sm font-medium ${remaining >= 0 ? 'text-brand' : 'text-red-600 dark:text-red-400'}`}>
         {remaining >= 0 ? `${formatMoney(remaining)} left` : `${formatMoney(-remaining)} over budget`}
       </p>
       <p className="mt-3 text-sm text-muted">

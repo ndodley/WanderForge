@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* dark: classes apply when <html> has the "dark" class (set by the theme toggle), not only the system setting. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /*
   Named colors by job, so every page uses the same palette.
   Change a color here and it changes everywhere (e.g. text-muted, bg-surface, border-line).
@@ -24,7 +27,9 @@
   --color-line-strong: var(--color-slate-300);
 
   /* Brand (teal) */
-  --color-brand: var(--color-teal-700);             /* buttons, links, logo */
+  --color-brand: var(--color-teal-700);             /* links, logo, outline buttons */
+  --color-brand-fill: var(--color-teal-700);        /* solid buttons and badges (white text on top) */
+  --color-brand-fill-hover: var(--color-teal-800);  /* solid button hover */
   --color-brand-strong: var(--color-teal-800);      /* hover, text on soft brand */
   --color-brand-accent: var(--color-teal-600);      /* focus and highlight rings */
   --color-brand-soft: var(--color-teal-50);         /* tag and note backgrounds */
@@ -33,16 +38,49 @@
   --color-brand-edge-strong: var(--color-teal-300); /* card hover border */
 }
 
+/* Dark theme: the same names, darker backgrounds and lighter text. */
+.dark {
+  color-scheme: dark; /* dark scrollbars, date picker and dropdowns */
+
+  --color-page: var(--color-slate-950);
+  --color-surface: var(--color-slate-900);
+  --color-subtle: var(--color-slate-800);
+
+  --color-ink: var(--color-slate-100);
+  --color-body: var(--color-slate-200);
+  --color-label: var(--color-slate-300);
+  --color-secondary: var(--color-slate-300);
+  --color-muted: var(--color-slate-400);
+  --color-faint: var(--color-slate-400); /* same as muted: slate-500 is too dim for small labels on dark */
+  --color-dim: var(--color-slate-600);
+
+  --color-line: var(--color-slate-800);
+  --color-line-strong: var(--color-slate-700);
+
+  --color-brand: var(--color-teal-400);
+  --color-brand-fill: var(--color-teal-600);
+  --color-brand-fill-hover: var(--color-teal-500);
+  --color-brand-strong: var(--color-teal-200);
+  --color-brand-accent: var(--color-teal-500);
+  --color-brand-soft: var(--color-teal-950);
+  --color-brand-tint: var(--color-teal-900);
+  --color-brand-edge: var(--color-teal-800);
+  --color-brand-edge-strong: var(--color-teal-700);
+}
+
 /* Reusable classes built from Tailwind utilities, so pages stay readable. */
 @layer components {
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2 font-medium text-white transition hover:bg-brand-strong disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-brand-fill px-4 py-2 font-medium text-white transition hover:bg-brand-fill-hover disabled:cursor-not-allowed disabled:opacity-60;
   }
   .btn-outline {
     @apply inline-flex items-center justify-center gap-2 rounded-lg border border-brand px-4 py-2 font-medium text-brand transition hover:bg-brand-soft disabled:cursor-not-allowed disabled:opacity-60;
   }
   .btn-danger {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-red-300 px-4 py-2 font-medium text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-red-300 px-4 py-2 font-medium text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-950/50;
+  }
+  .__x {
+    @apply disabled:cursor-not-allowed disabled:opacity-60;
   }
   .card {
     @apply rounded-xl border border-line bg-surface p-5 shadow-sm;
