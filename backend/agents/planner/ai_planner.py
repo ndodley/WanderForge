@@ -6,6 +6,8 @@ Step A3: tool calling (get_weather, calculate_budget), with TripPlan as the fina
 Step A4: the steps run as a LangGraph graph (agents/graph/), which always checks the
 plan's budget in code before it is saved.
 Step A5: if the main model fails, the next model in PLANNER_FALLBACKS answers (agents/llm/fallback.py).
+Step A8: req["user_id"] (set by the API views) adds the traveler's guides to the prompt, and
+search_my_guides searches only that traveler's guides.
 
     call_model -> run_tools -> call_model -> validate_plan -> check_budget -> finish
          ^__________ invalid or over budget: feedback goes back to the model __|
@@ -39,10 +41,19 @@ def stream_ai_task(task, req: dict, provider: str | None = None, fallbacks: list
 
     chain = _build_chain_or_fail(provider, fallbacks)
     try:
-        yield from stream_planner_graph(chain, req, task)
+        yield from stream_planner_graph(chain, with_guides(req), task)
     except GraphRecursionError as exc:  # safety net; MAX_ROUNDS normally stops the graph first
         logger.error("Planner graph hit its step limit: %s", exc)
         raise PlannerError("The AI planner could not build a valid plan. Please try again.") from exc
+
+
+def with_guides(req: dict) -> dict:
+    """Adds req["guides"] (title, destination, pages of the traveler's guides) for the prompt (Step A8)."""
+    if "guides" in req:
+        return req
+    from guides.rag import guide_overview
+
+    return {**req, "guides": guide_overview(req.get("user_id"))}
 
 
 def _build_chain_or_fail(provider: str | None, fallbacks: list[str] | None):
@@ -63,7 +74,7 @@ def run_ai_task(task, req: dict, provider: str | None = None, fallbacks: list[st
 
     chain = _build_chain_or_fail(provider, fallbacks)
     try:
-        return run_planner_graph(chain, req, task)
+        return run_planner_graph(chain, with_guides(req), task)
     except GraphRecursionError as exc:  # safety net; MAX_ROUNDS normally stops the graph first
         logger.error("Planner graph hit its step limit: %s", exc)
         raise PlannerError("The AI planner could not build a valid plan. Please try again.") from exc

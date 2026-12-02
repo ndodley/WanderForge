@@ -31,7 +31,7 @@ class Command(BaseCommand):
         if not trip:
             raise CommandError(f"No trip with id {opts['trip_id']}")
         before = trip_to_dict(trip)
-        req = {**before, "instruction": opts["instruction"]}
+        req = {**before, "instruction": opts["instruction"], "user_id": trip.owner_id}  # the owner's guides (A8)
 
         start = time.perf_counter()
         try:

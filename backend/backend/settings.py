@@ -24,6 +24,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django.contrib.postgres",  # Postgres-specific indexes, used by pgvector's HNSW index (Step A8)
     # Third-party
     "corsheaders",
     "rest_framework",
@@ -33,6 +34,7 @@ INSTALLED_APPS = [
     "accounts",
     "trips",
     "agents",
+    "guides",
 ]
 
 MIDDLEWARE = [
@@ -151,10 +153,18 @@ LLM_RETRIES_BEFORE_FALLBACK = int(os.getenv("LLM_RETRIES_BEFORE_FALLBACK", "0"))
 # Models users may pick on Plan a trip, e.g. "openai:gpt-6-luna,gemini:gemini-3.6-flash". Empty = the planner chain above
 PLANNER_MODEL_CHOICES = [s.strip() for s in os.getenv("PLANNER_MODEL_CHOICES", "").split(",") if s.strip()]
 
+# --- Travel guides / RAG (Step A8) ---
+# Local Hugging Face embedding model (384 numbers per text). Changing it means re-ingesting every guide.
+GUIDE_EMBEDDING_MODEL = os.getenv("GUIDE_EMBEDDING_MODEL", "BAAI/bge-small-en-v1.5")
+GUIDE_MAX_UPLOAD_MB = int(os.getenv("GUIDE_MAX_UPLOAD_MB", "10"))
+
 # --- Logging: show planner token usage and errors in the runserver terminal ---
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
     "handlers": {"console": {"class": "logging.StreamHandler"}},
-    "loggers": {"agents": {"handlers": ["console"], "level": "INFO"}},
+    "loggers": {
+        "agents": {"handlers": ["console"], "level": "INFO"},
+        "guides": {"handlers": ["console"], "level": "INFO"},
+    },
 }

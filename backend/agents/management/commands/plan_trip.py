@@ -3,6 +3,7 @@ python manage.py plan_trip "Rome, Italy" --days 2 --travelers 2 --budget 800 --i
 
 Runs the trip planner from the terminal (no browser) and prints the itinerary.
 Add --save to store it as a trip for a user, e.g. --save demo@wanderforge.dev
+Add --user EMAIL to let the agent search that user's travel guides (Step A8); --save implies it.
 Test models: --provider gemini (main model), --no-fallback (no backups).
 """
 
@@ -30,6 +31,7 @@ class Command(BaseCommand):
         parser.add_argument("--start-date", type=datetime.date.fromisoformat, default=None, help="YYYY-MM-DD")
         parser.add_argument("--mode", choices=["ai", "stub"], default=None, help="override PLANNER_MODE")
         parser.add_argument("--save", metavar="EMAIL", help="save the plan as a trip owned by this user")
+        parser.add_argument("--user", metavar="EMAIL", help="search this user's travel guides (default: the --save user)")
         parser.add_argument("--provider", choices=["openai", "gemini"], default=None, help="override PLANNER_PROVIDER")
         parser.add_argument("--no-fallback", action="store_true", help="ignore PLANNER_FALLBACKS (main model only)")
 
@@ -37,7 +39,15 @@ class Command(BaseCommand):
         if not 1 <= opts["days"] <= 14:
             raise CommandError("--days must be between 1 and 14")
 
+        user = None
+        email = opts["user"] or opts["save"]
+        if email:
+            user = get_user_model().objects.filter(email=email.lower()).first()
+            if not user:
+                raise CommandError(f"No user with email {email}")
+
         req = {
+            "user_id": user.id if user else None,
             "destination": opts["destination"],
             "num_days": opts["days"],
             "travelers": opts["travelers"],
@@ -67,7 +77,11 @@ class Command(BaseCommand):
         for call in plan.get("tool_calls", []):
             self.stdout.write(self.style.WARNING(f"tool: {call['tool']}({short_args(call['args'], limit=100)})"))
             result = call["result"]
-            if call["tool"] == "get_weather" and "days" in result:
+            if call["tool"] == "search_my_guides" and result.get("results"):
+                for hit in result["results"]:
+                    self.stdout.write(f"      {hit['guide']} p. {hit['page']} (relevance {hit['relevance']}): "
+                                      f"{hit['text'][:90]}...")
+            elif call["tool"] == "get_weather" and "days" in result:
                 for day in result["days"]:
                     self.stdout.write(f"      {day['date']}: {day['conditions']}, {day['low']} to {day['high']}")
             elif "message" in result or "error" in result:

@@ -2,7 +2,7 @@
 The steps (nodes) of the planner graph (Step A4). Each one takes the state and returns what it changes.
 
     call_model     ask the model for its next move (it must call a tool or the task's final tool)
-    run_tools      run get_weather / calculate_budget and send the results back to the model
+    run_tools      run get_weather / calculate_budget / search_my_guides and send the results back to the model
     validate_plan  check the final answer with the task's validator (e.g. TripPlan: format, days)
     check_budget   add up every activity cost in code; over budget -> send it back to be fixed
     finish         turn the approved answer into the task's result (e.g. the dict the trips app saves)
@@ -10,6 +10,8 @@ The steps (nodes) of the planner graph (Step A4). Each one takes the state and r
 
 Nodes that depend on the job are built by make_*(task), so one graph serves every AgentTask (task.py).
 Since Step A7 each node also reports live progress with emit() (progress.py).
+Since Step A8 tools receive the traveler's user_id from the request (not from the AI), so
+search_my_guides only searches that traveler's guides.
 """
 
 import json
@@ -92,7 +94,7 @@ def make_run_tools(task: AgentTask):
         for call in last_tool_calls(state):
             if call["name"] == task.final_tool_name:
                 continue  # validate_plan handles it
-            result = _run_tool(call["name"], call["args"], task)
+            result = _run_tool(call["name"], call["args"], task, user_id=state["req"].get("user_id"))
             log.append({"tool": call["name"], "args": call["args"], "result": result})
             logger.info("Planner round %s: %s(%s)", state["rounds"], call["name"], short_args(call["args"]))
             if isinstance(result, dict) and "error" in result:
@@ -190,6 +192,8 @@ def _report_tool(name: str, args: dict, result) -> None:
         conditions = list(dict.fromkeys(day["conditions"] for day in result.get("days", [])))
         kind = "typical weather from last year" if result.get("source") == "archive" else "forecast"
         emit(f"Checked the weather in {args.get('city', 'the destination')} ({kind}): {', '.join(conditions) or 'no data'}")
+    elif name == "search_my_guides" and isinstance(result, dict):
+        emit(_describe_guide_search(args.get("query", ""), result.get("results", [])))
     elif name == "calculate_budget" and isinstance(result, dict):
         status = "within budget" if result.get("within_budget") else "over budget"
         emit(f"Added up the costs: ${result.get('total', 0):,.0f} of ${result.get('budget', 0):,.0f} ({status})")
@@ -197,13 +201,37 @@ def _report_tool(name: str, args: dict, result) -> None:
         emit(f"Ran {name}")
 
 
-def _run_tool(name: str, args: dict, task: AgentTask) -> dict:
-    """Run one of our tools. Errors go back to the model as data instead of crashing the request."""
+def _describe_guide_search(query: str, results: list[dict]) -> str:
+    """'Searched your guides for "quiet temples": 3 passages (Kyoto Wikivoyage p. 5, 12)'."""
+    query = _shorten(query)
+    if not results:
+        return f'Searched your guides for "{query}": nothing relevant'
+    pages: dict[str, list[str]] = {}
+    for hit in results:
+        pages.setdefault(hit["guide"], [])
+        if str(hit["page"]) not in pages[hit["guide"]]:
+            pages[hit["guide"]].append(str(hit["page"]))
+    where = "; ".join(f"{guide} p. {', '.join(numbers)}" for guide, numbers in pages.items())
+    return f'Searched your guides for "{query}": {len(results)} passages ({where})'
+
+
+def _shorten(text: str, limit: int = 60) -> str:
+    """Cuts long text at a word and adds "…", e.g. "Kyoto temples and shrines worth visiting, opening days and…"."""
+    if len(text) <= limit:
+        return text
+    return text[:limit].rsplit(" ", 1)[0].rstrip(",;:") + "…"
+
+
+def _run_tool(name: str, args: dict, task: AgentTask, user_id: int | None = None) -> dict:
+    """
+    Run one of our tools. Errors go back to the model as data instead of crashing the request.
+    user_id travels in the run's config, so tools like search_my_guides know whose data to use.
+    """
     tool = TOOLS_BY_NAME.get(name)
     if tool is None:
         return {"error": f"Unknown tool {name!r}. Available: {', '.join(TOOLS_BY_NAME)}, {task.final_tool_name}"}
     try:
-        return tool.invoke(args)
+        return tool.invoke(args, config={"configurable": {"user_id": user_id}})
     except Exception as exc:
         logger.warning("Tool %s failed: %s", name, exc)
         return {"error": f"{name} failed: {exc}"}
