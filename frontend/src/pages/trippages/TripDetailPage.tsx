@@ -7,6 +7,7 @@ import { BudgetCard } from '../../components/trips/BudgetCard'
 import { DayCard } from '../../components/trips/DayCard'
 import { ReviseTripPanel } from '../../components/trips/ReviseTripPanel'
 import { TripActions } from '../../components/trips/TripActions'
+import { TripSources } from '../../components/trips/TripSources'
 import { TripSummaryCard } from '../../components/trips/TripSummaryCard'
 import { useReviews } from '../../hooks/reviews/useReviews'
 import { useReviseTrip } from '../../hooks/trips/useReviseTrip'
@@ -81,6 +82,9 @@ export function TripDetailPage() {
           />
         ))}
       </section>
+
+      {/* Guides the plan cites (Step A8b) */}
+      <TripSources sources={trip.sources} />
 
       {/* Reviews: owners can't review their own trip */}
       <section className="flex flex-col gap-4">

@@ -8,15 +8,18 @@ from ..rag.search import DEFAULT_RESULTS, MAX_RESULTS
 class GuideSerializer(serializers.ModelSerializer):
     class Meta:
         model = Guide
-        fields = ["id", "title", "destination", "file_name", "page_count", "chunk_count", "created_at"]
+        fields = ["id", "title", "destination", "file_name", "source_url", "license",
+                  "page_count", "chunk_count", "created_at"]
 
 
 class GuideUploadSerializer(serializers.Serializer):
-    """multipart/form-data: file (PDF), optional title and destination."""
+    """multipart/form-data: file (PDF); optional title, destination, source_url and license."""
 
     file = serializers.FileField()
     title = serializers.CharField(max_length=200, required=False, allow_blank=True)
     destination = serializers.CharField(max_length=120, required=False, allow_blank=True)
+    source_url = serializers.URLField(max_length=500, required=False, allow_blank=True)
+    license = serializers.CharField(max_length=100, required=False, allow_blank=True)
 
     def validate_file(self, file):
         if not file.name.lower().endswith(".pdf"):

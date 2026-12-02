@@ -15,6 +15,16 @@ export function formatDate(value: string) {
   })
 }
 
+/** "https://en.wikivoyage.org/wiki/Kyoto" -> "en.wikivoyage.org/wiki/Kyoto" (falls back to the text as given). */
+export function shortUrl(url: string) {
+  try {
+    const { host, pathname } = new URL(url)
+    return host + (pathname === '/' ? '' : decodeURI(pathname))
+  } catch {
+    return url
+  }
+}
+
 /** 1 -> "1 day", 3 -> "3 days" */
 export function plural(count: number, word: string) {
   return `${count} ${word}${count === 1 ? '' : 's'}`

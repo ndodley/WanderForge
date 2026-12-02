@@ -23,6 +23,9 @@ class Guide(models.Model):
     title = models.CharField(max_length=200)
     destination = models.CharField(max_length=120, blank=True, help_text='e.g. "Kyoto". Shown to the AI.')
     file_name = models.CharField(max_length=255, blank=True)
+    # Attribution (Step A8b): shown under "Sources" on trips that cite this guide.
+    source_url = models.URLField(max_length=500, blank=True, help_text="e.g. https://en.wikivoyage.org/wiki/Kyoto")
+    license = models.CharField(max_length=100, blank=True, help_text='e.g. "CC BY-SA 4.0"')
     page_count = models.PositiveIntegerField(default=0)
     chunk_count = models.PositiveIntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)

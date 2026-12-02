@@ -39,6 +39,14 @@ export type TripSummary = {
   created_at: string
 }
 
+/** A guide the plan cites, e.g. "(Kyoto Wikivoyage, p. 11)" (Step A8b). */
+export type TripSource = {
+  title: string
+  pages: number[]
+  source_url: string
+  license: string
+}
+
 /** Full trip with days and activities (Trip Detail). */
 export type TripDetail = TripSummary & {
   start_date: string | null
@@ -46,6 +54,7 @@ export type TripDetail = TripSummary & {
   summary: string
   planned_with: string // AI model(s) that wrote the plan, e.g. "gpt-6-luna"; empty for stub/sample trips
   days: Day[]
+  sources: TripSource[] // the owner's guides that the plan cites; empty if none
   updated_at: string
 }
 

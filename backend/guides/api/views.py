@@ -32,7 +32,8 @@ class GuideListCreateView(APIView):
         file = data["file"]
         try:
             guide = ingest_pdf(request.user, file, title=data.get("title") or title_from_file_name(file.name),
-                               destination=data.get("destination", ""), file_name=file.name)
+                               destination=data.get("destination", ""), file_name=file.name,
+                               source_url=data.get("source_url", ""), license=data.get("license", ""))
         except GuideError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         except Exception:  # e.g. the embedding model could not be downloaded

@@ -313,7 +313,7 @@ Content-Type: application/json
   "password": "Demo#2026"
 }
 
-### 36. Upload a guide PDF -> 201 {"id", "title", "page_count", "chunk_count", ...}
+### 36. Upload a guide PDF with its source and license -> 201 {"id", "title", "source_url", "license", "page_count", ...}
 # Change the path after "<" to where your PDF is. The first upload downloads the embedding model (~130 MB).
 POST {{guides}}/
 Authorization: Bearer {{guideLogin.response.body.access}}
@@ -323,6 +323,14 @@ Content-Type: multipart/form-data; boundary=WanderForgeBoundary
 Content-Disposition: form-data; name="destination"
 
 Kyoto
+--WanderForgeBoundary
+Content-Disposition: form-data; name="source_url"
+
+https://en.wikivoyage.org/wiki/Kyoto
+--WanderForgeBoundary
+Content-Disposition: form-data; name="license"
+
+CC BY-SA 4.0
 --WanderForgeBoundary
 Content-Disposition: form-data; name="file"; filename="Kyoto_Wikivoyage.pdf"
 Content-Type: application/pdf
@@ -365,4 +373,8 @@ Content-Type: application/json
 
 ### 41. Delete a guide (and all its chunks) -> 204. Change 1 to the id from request 36
 DELETE {{guides}}/1/
+Authorization: Bearer {{guideLogin.response.body.access}}
+
+### 42. A trip that cites a guide -> "sources": [{"title", "pages", "source_url", "license"}]. Use the id from request 40
+GET http://127.0.0.1:8000/api/trips/16/
 Authorization: Bearer {{guideLogin.response.body.access}}
