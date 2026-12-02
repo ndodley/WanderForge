@@ -29,7 +29,7 @@ class PlanTripView(APIView):
         serializer = PlanRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)          # 400 if the request is invalid
 
-        req, model, fallbacks = _split_model(serializer.validated_data)
+        req, model, fallbacks = _split_model(serializer.validated_data, request.user)
         try:
             plan = build_plan(req, provider=model, fallbacks=fallbacks)   # 1. the AI (or stub) makes a plan
         except PlannerError as exc:
@@ -54,7 +54,8 @@ class ReviseTripView(APIView):
         serializer = ReviseRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        req = {**trip_to_dict(trip), "instruction": serializer.validated_data["instruction"]}
+        req = {**trip_to_dict(trip), "instruction": serializer.validated_data["instruction"],
+               "user_id": request.user.id}  # whose guides the agent may search (Step A8)
         try:
             revision = revise_plan(req)                     # 1. the AI changes some days
         except PlannerError as exc:
@@ -87,7 +88,7 @@ class PlanTripStreamView(APIView):
         serializer = PlanRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)          # 400 before the stream starts
         user = request.user
-        req, model, fallbacks = _split_model(serializer.validated_data)
+        req, model, fallbacks = _split_model(serializer.validated_data, user)
 
         def events():
             try:
@@ -116,7 +117,8 @@ class ReviseTripStreamView(APIView):
         trip = get_object_or_404(Trip.objects.prefetch_related("days__activities"), pk=pk, owner=request.user)
         serializer = ReviseRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        req = {**trip_to_dict(trip), "instruction": serializer.validated_data["instruction"]}
+        req = {**trip_to_dict(trip), "instruction": serializer.validated_data["instruction"],
+               "user_id": request.user.id}
 
         def events():
             try:
@@ -163,8 +165,11 @@ class ModelChoicesView(APIView):
         })
 
 
-def _split_model(validated: dict) -> tuple[dict, str | None, list[str] | None]:
-    """Takes the picked model out of the request: (req for the planner, main model, its backups)."""
-    req = dict(validated)
+def _split_model(validated: dict, user) -> tuple[dict, str | None, list[str] | None]:
+    """
+    Takes the picked model out of the request: (req for the planner, main model, its backups).
+    Adds user_id, so the agent searches only this user's guides (Step A8).
+    """
+    req = {**validated, "user_id": user.id}
     model = req.pop("model", "") or None
     return req, model, fallbacks_for(model) if model else None

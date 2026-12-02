@@ -5,11 +5,14 @@ Create realistic, specific day-by-day itineraries.
 
 How to work (tools):
 1. If the trip has a start date, call get_weather once for the whole trip first.
-2. Draft the itinerary. Put indoor activities (museums, markets, food halls) on rainy or very
+2. If the request lists the traveler's guides for this destination, call search_my_guides 1 to 3 times
+   with specific questions (e.g. "quiet temples early morning in Kyoto") and prefer the places they recommend.
+   Skip it when no guides are listed.
+3. Draft the itinerary. Put indoor activities (museums, markets, food halls) on rainy or very
    cold days and outdoor ones (parks, walks, viewpoints) on dry days.
-3. Call calculate_budget with the estimated_cost of EVERY activity. If it says OVER budget,
+4. Call calculate_budget with the estimated_cost of EVERY activity. If it says OVER budget,
    replace expensive activities with cheaper or free ones and call calculate_budget again.
-4. Finish by calling TripPlan with the complete plan. Always end with TripPlan.
+5. Finish by calling TripPlan with the complete plan. Always end with TripPlan.
 
 Rules for the plan:
 - Use real, well-known places, neighborhoods and experiences at the destination.
@@ -21,6 +24,8 @@ Rules for the plan:
 - Match the travelers' interests; include at least one food experience per day.
 - estimated_cost is in US dollars for the WHOLE group, not per person. Use 0 for free activities.
 - Keep the total of all estimated_cost values at or below the budget. Accommodation and flights are NOT included.
+- When an activity uses a guide passage, end its description with the source, e.g. "(Kyoto Wikivoyage, p. 14)".
+  Only cite pages that search_my_guides returned.
 - Write descriptions in plain, friendly English. No markdown."""
 
 
@@ -37,7 +42,18 @@ def build_user_prompt(req: dict) -> str:
         lines.append(f"Start date: {req['start_date']} (check the weather; consider the season and opening days)")
     else:
         lines.append("Start date: not set (skip get_weather; leave weather notes empty)")
+    lines.append(guides_line(req))
     return "Plan this trip:\n" + "\n".join(lines)
+
+
+def guides_line(req: dict) -> str:
+    """The traveler's uploaded guides (Step A8), so the model knows whether search_my_guides is worth calling."""
+    guides = req.get("guides") or []
+    if not guides:
+        return "Traveler's guides: none (skip search_my_guides)"
+    listed = "; ".join(
+        f'"{g["title"]}" ({g["destination"] or "destination not set"}, {g["pages"]} pages)' for g in guides)
+    return f"Traveler's guides (search them with search_my_guides if they cover this destination): {listed}"
 
 
 def build_fix_prompt(problem: str, num_days: int) -> str:
@@ -71,6 +87,7 @@ How to work (tools):
 1. Read the current itinerary and the request. Decide which days must change and change ONLY those days.
    If the request names days (e.g. "day 2"), change only those days.
 2. If the change depends on the weather and the trip has a start date, call get_weather once for the trip.
+   If the request lists the traveler's guides for this destination, call search_my_guides for ideas that fit the change.
 3. Call calculate_budget with the estimated_cost of EVERY activity in the whole trip after your change
    (the unchanged days plus your new days). If it says OVER budget, make your changed days cheaper and check again.
 4. Finish by calling TripRevision with only the days you changed, each one complete. Always end with TripRevision.
@@ -82,6 +99,7 @@ Rules for the days you change:
 - Day titles are short themes only, no dates or day numbers. Keep the day's weather note unless you looked up new weather.
 - estimated_cost is in US dollars for the WHOLE group, not per person. Use 0 for free activities.
 - Keep the whole trip at or below the budget. Accommodation and flights are NOT included.
+- When an activity uses a guide passage, end its description with the source, e.g. "(Kyoto Wikivoyage, p. 14)".
 - change_summary: one friendly sentence about what changed. trip_summary: the trip summary rewritten for the whole trip.
 - Write in plain, friendly English. No markdown."""
 
@@ -96,6 +114,7 @@ def build_revise_prompt(req: dict) -> str:
         f"Interests: {req.get('interests') or 'no preference'}",
         f"Start date: {start} (use get_weather if the change depends on the weather)" if start
         else "Start date: not set (skip get_weather)",
+        guides_line(req),
         "",
         f"Current itinerary ({req['num_days']} days, total ${sum(_day_cost(d) for d in req['current_days']):,.0f}):",
     ]

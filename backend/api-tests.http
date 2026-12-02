@@ -298,3 +298,71 @@ Content-Type: application/json
   "budget": 200,
   "model": "openai:gpt-6-sol"
 }
+
+### ===================== Travel guides / RAG (Step A8) =====================
+
+@guides = http://127.0.0.1:8000/api/guides
+
+### 35. Log in as the demo user (for requests 36-41)
+# @name guideLogin
+POST http://127.0.0.1:8000/api/auth/login/
+Content-Type: application/json
+
+{
+  "email": "demo@wanderforge.dev",
+  "password": "Demo#2026"
+}
+
+### 36. Upload a guide PDF -> 201 {"id", "title", "page_count", "chunk_count", ...}
+# Change the path after "<" to where your PDF is. The first upload downloads the embedding model (~130 MB).
+POST {{guides}}/
+Authorization: Bearer {{guideLogin.response.body.access}}
+Content-Type: multipart/form-data; boundary=WanderForgeBoundary
+
+--WanderForgeBoundary
+Content-Disposition: form-data; name="destination"
+
+Kyoto
+--WanderForgeBoundary
+Content-Disposition: form-data; name="file"; filename="Kyoto_Wikivoyage.pdf"
+Content-Type: application/pdf
+
+< C:/Users/njd/Documents/TravelGuides/Kyoto_Wikivoyage.pdf
+--WanderForgeBoundary--
+
+### 37. My guides -> 200 [{"id", "title", "destination", "page_count", "chunk_count", ...}]
+GET {{guides}}/
+Authorization: Bearer {{guideLogin.response.body.access}}
+
+### 38. Search my guides by meaning (no AI) -> 200 {"results": [{"guide", "page", "distance", "text"}]}
+GET {{guides}}/search/?q=quiet temples early in the morning&k=3
+Authorization: Bearer {{guideLogin.response.body.access}}
+
+### 39. Not a PDF -> 400 {"file": ["Upload a PDF file."]}
+POST {{guides}}/
+Authorization: Bearer {{guideLogin.response.body.access}}
+Content-Type: multipart/form-data; boundary=WanderForgeBoundary
+
+--WanderForgeBoundary
+Content-Disposition: form-data; name="file"; filename="notes.txt"
+Content-Type: text/plain
+
+just some text
+--WanderForgeBoundary--
+
+### 40. Plan a trip that uses the guide -> the plan cites pages, e.g. "(Kyoto Wikivoyage, p. 14)"
+POST http://127.0.0.1:8000/api/agents/plan/
+Authorization: Bearer {{guideLogin.response.body.access}}
+Content-Type: application/json
+
+{
+  "destination": "Kyoto, Japan",
+  "num_days": 2,
+  "travelers": 2,
+  "budget": 400,
+  "interests": "temples, food"
+}
+
+### 41. Delete a guide (and all its chunks) -> 204. Change 1 to the id from request 36
+DELETE {{guides}}/1/
+Authorization: Bearer {{guideLogin.response.body.access}}
