@@ -39,6 +39,9 @@ export function Navbar() {
               <NavLink to="/favorites" className={linkClass}>
                 Favorites
               </NavLink>
+              <NavLink to="/my-guides" className={linkClass}>
+                My Guides
+              </NavLink>
             </>
           )}
         </nav>

@@ -80,7 +80,8 @@ def split_pages(pages: list[str]) -> list[Chunk]:
     return chunks
 
 
-def save_guide(owner, title: str, pages: list[str], destination: str = "", file_name: str = "") -> Guide:
+def save_guide(owner, title: str, pages: list[str], destination: str = "", file_name: str = "",
+               source_url: str = "", license: str = "") -> Guide:
     """Split, embed and save. Raises GuideError if there is no text to search."""
     chunks = split_pages(pages)
     if not chunks:
@@ -92,6 +93,7 @@ def save_guide(owner, title: str, pages: list[str], destination: str = "", file_
         guide = Guide.objects.create(
             owner=owner, title=title[:200], destination=destination[:120], file_name=file_name[:255],
             page_count=len(pages), chunk_count=len(chunks),
+            source_url=source_url[:500], license=license[:100],
         )
         GuideChunk.objects.bulk_create(
             [GuideChunk(guide=guide, page=chunk.page, position=i, text=chunk.text, embedding=vector)
@@ -101,9 +103,10 @@ def save_guide(owner, title: str, pages: list[str], destination: str = "", file_
     return guide
 
 
-def ingest_pdf(owner, file, title: str, destination: str = "", file_name: str = "") -> Guide:
+def ingest_pdf(owner, file, title: str, destination: str = "", file_name: str = "",
+               source_url: str = "", license: str = "") -> Guide:
     """Upload entry point: read the PDF, then save_guide()."""
-    return save_guide(owner, title, read_pdf_pages(file), destination, file_name)
+    return save_guide(owner, title, read_pdf_pages(file), destination, file_name, source_url, license)
 
 
 def title_from_file_name(file_name: str) -> str:

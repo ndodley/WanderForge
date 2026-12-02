@@ -117,6 +117,18 @@ class GuideApiTests(TestCase):
         self.assertEqual(self.client.delete(f"/api/guides/{mine.id}/").status_code, 204)
         self.assertFalse(Guide.objects.filter(pk=mine.id).exists())
 
+    def test_source_link_and_license_are_returned(self, _):
+        save_guide(self.alice, "Kyoto Wikivoyage", KYOTO_PAGES, destination="Kyoto",
+                   source_url="https://en.wikivoyage.org/wiki/Kyoto", license="CC BY-SA 4.0")
+        guide = self.client.get("/api/guides/").data[0]
+        self.assertEqual((guide["source_url"], guide["license"]), ("https://en.wikivoyage.org/wiki/Kyoto", "CC BY-SA 4.0"))
+
+    def test_upload_rejects_a_bad_source_link(self, _):
+        pdf = SimpleUploadedFile("guide.pdf", b"%PDF-1.4 tiny", content_type="application/pdf")
+        response = self.client.post("/api/guides/", {"file": pdf, "source_url": "not a link"}, format="multipart")
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("source_url", response.data)
+
     def test_login_required(self, _):
         self.assertEqual(APIClient().get("/api/guides/").status_code, 401)
 

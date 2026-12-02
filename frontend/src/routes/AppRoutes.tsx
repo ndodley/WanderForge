@@ -5,6 +5,7 @@ import { HomePage } from '../pages/HomePage'
 import { LoginPage } from '../pages/loginpages/LoginPage'
 import { RegisterPage } from '../pages/loginpages/RegisterPage'
 import { MyFavoritesPage } from '../pages/mypages/MyFavoritesPage'
+import { MyGuidesPage } from '../pages/mypages/MyGuidesPage'
 import { MyTripsPage } from '../pages/mypages/MyTripsPage'
 import { NotFoundPage } from '../pages/NotFoundPage'
 import { ExplorePage } from '../pages/trippages/ExplorePage'
@@ -28,6 +29,7 @@ export function AppRoutes() {
           <Route path="trips/:id" element={<TripDetailPage />} />
           <Route path="my-trips" element={<MyTripsPage />} />
           <Route path="favorites" element={<MyFavoritesPage />} />
+          <Route path="my-guides" element={<MyGuidesPage />} />
         </Route>
 
         <Route path="*" element={<NotFoundPage />} />

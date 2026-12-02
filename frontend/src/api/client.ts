@@ -72,16 +72,18 @@ type RequestOptions = {
  */
 export async function authFetch(path: string, options: RequestOptions = {}): Promise<Response> {
   const { method = 'GET', body, retry = true } = options
+  // File uploads (FormData) are sent as-is; the browser sets the multipart Content-Type and boundary.
+  const isForm = body instanceof FormData
 
   const send = (token: string | null) =>
     fetch(`/api${path}`, {
       method,
       credentials: 'include',
       headers: {
-        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(body !== undefined && !isForm ? { 'Content-Type': 'application/json' } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     })
 
   let res = await send(accessToken)

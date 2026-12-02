@@ -1,5 +1,6 @@
 """
 python manage.py ingest_guide "C:\\Users\\you\\Documents\\TravelGuides\\Kyoto_Wikivoyage.pdf" --user demo@wanderforge.dev --destination Kyoto
+    --source-url https://en.wikivoyage.org/wiki/Kyoto --license "CC BY-SA 4.0"
 
 Adds a travel guide PDF for a user from the terminal (Step A8): reads it, splits it into chunks,
 embeds them and saves them. The first run downloads the embedding model (about 130 MB).
@@ -22,6 +23,8 @@ class Command(BaseCommand):
         parser.add_argument("--user", required=True, metavar="EMAIL", help="owner of the guide")
         parser.add_argument("--title", default="", help='default: the file name, e.g. "Kyoto Wikivoyage"')
         parser.add_argument("--destination", default="", help='e.g. "Kyoto"')
+        parser.add_argument("--source-url", default="", help="where the guide came from (shown under Sources)")
+        parser.add_argument("--license", default="", help='e.g. "CC BY-SA 4.0"')
 
     def handle(self, *args, **opts):
         path = Path(opts["pdf"])
@@ -34,7 +37,8 @@ class Command(BaseCommand):
         start = time.perf_counter()
         try:
             guide = ingest_pdf(user, path, title=opts["title"] or title_from_file_name(path.name),
-                               destination=opts["destination"], file_name=path.name)
+                               destination=opts["destination"], file_name=path.name,
+                               source_url=opts["source_url"], license=opts["license"])
         except GuideError as exc:
             raise CommandError(str(exc)) from exc
         seconds = time.perf_counter() - start

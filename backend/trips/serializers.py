@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from .models import Activity, Day, Review, Trip
+from .sources import trip_sources
 
 
 class ActivitySerializer(serializers.ModelSerializer):
@@ -40,11 +41,15 @@ class TripListSerializer(serializers.ModelSerializer):
 
 class TripDetailSerializer(TripListSerializer):
     days = DaySerializer(many=True, read_only=True)
+    sources = serializers.SerializerMethodField()  # guides the plan cites (Step A8b)
 
     class Meta(TripListSerializer.Meta):
         fields = TripListSerializer.Meta.fields + [
-            "start_date", "interests", "summary", "planned_with", "days", "updated_at",
+            "start_date", "interests", "summary", "planned_with", "days", "sources", "updated_at",
         ]
+
+    def get_sources(self, obj):
+        return trip_sources(obj)
 
 
 class ReviewSerializer(serializers.ModelSerializer):
