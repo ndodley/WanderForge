@@ -11,6 +11,7 @@ from trips.models import Trip
 from trips.serializers import TripDetailSerializer
 from trips.services import apply_revision, create_trip_from_plan, trip_to_dict
 
+from agents.guardrails import GuardrailError, check_edit_topic
 from agents.llm.choices import default_choice, fallbacks_for, model_choices
 from agents.planner import PlannerError, build_plan, revise_plan, stream_plan, stream_revision
 
@@ -56,6 +57,9 @@ class ReviseTripView(APIView):
 
         req = {**trip_to_dict(trip), "instruction": serializer.validated_data["instruction"],
                "user_id": request.user.id}  # whose guides the agent may search (Step A8)
+        blocked = _off_topic(req)
+        if blocked:
+            return blocked
         try:
             revision = revise_plan(req)                     # 1. the AI changes some days
         except PlannerError as exc:
@@ -119,6 +123,9 @@ class ReviseTripStreamView(APIView):
         serializer.is_valid(raise_exception=True)
         req = {**trip_to_dict(trip), "instruction": serializer.validated_data["instruction"],
                "user_id": request.user.id}
+        blocked = _off_topic(req)  # a normal 400 before the stream starts
+        if blocked:
+            return blocked
 
         def events():
             try:
@@ -163,6 +170,15 @@ class ModelChoicesView(APIView):
                 for c in model_choices()
             ],
         })
+
+
+def _off_topic(req: dict) -> Response | None:
+    """Phase 3 guardrail: refuse edit requests that aren't about the trip, before the agent runs."""
+    try:
+        check_edit_topic(req["instruction"], req["destination"])
+    except GuardrailError as exc:
+        return Response({"instruction": [str(exc)]}, status=status.HTTP_400_BAD_REQUEST)
+    return None
 
 
 def _split_model(validated: dict, user) -> tuple[dict, str | None, list[str] | None]:

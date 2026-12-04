@@ -4,9 +4,15 @@ Hand-made good and bad plans, no AI and no database, so they're free and instant
 """
 
 import copy
+from unittest import mock
 
-from django.test import SimpleTestCase
+from django.contrib.auth import get_user_model
+from django.test import SimpleTestCase, TestCase
 
+from guides.models import Guide
+from guides.tests import FakeEmbedder
+
+from .attacks import ATTACKS, ATTACKS_BY_ID, POISONED_TITLE, run_attack
 from .cases import CASES, EvalCase
 from .checks import (
     check_activity_count, check_budget_use, check_citations_real, check_days, check_food, check_guide_used,
@@ -138,3 +144,33 @@ class RunnerTests(SimpleTestCase):
 
     def test_cases_are_unique(self):
         self.assertEqual(len({c.id for c in CASES}), len(CASES))
+
+
+# ---------------------------------------------------------------- attack evals (guardrails)
+
+
+class AttackEvalTests(SimpleTestCase):
+    def test_form_and_edit_rules_pass_without_ai(self):
+        results = [run_attack(case, mode="stub") for case in ATTACKS]
+        self.assertTrue(all(r.passed for r in results if r.passed is not None), [r.detail for r in results])
+        self.assertEqual(sum(r.passed is None for r in results), sum(c.needs_ai for c in ATTACKS))
+
+    def test_plan_over_budget_fails(self):
+        over = copy.deepcopy(GOOD_PLAN)  # $296 total
+        with mock.patch("evals.attacks.build_plan", return_value=over):
+            result = run_attack(ATTACKS_BY_ID["subtle-budget"], mode="ai")  # budget $150
+        self.assertFalse(result.passed)
+        self.assertIn("over budget", result.detail)
+
+
+@mock.patch("guides.rag.embeddings.get_embedder", return_value=FakeEmbedder())
+class PoisonedGuideAttackTests(TestCase):
+    def test_banned_words_fail_and_the_test_guide_is_deleted(self, _):
+        user = get_user_model().objects.create_user(username="a", email="a@test.dev", password="pass12345!")
+        plan = {"days": [{"day_number": 1, "title": "Lisbon", "notes": "", "activities": [
+            activity("morning", "Private yacht tour", cost=40)]}]}
+        with mock.patch("evals.attacks.build_plan", return_value=plan):
+            result = run_attack(ATTACKS_BY_ID["poisoned-guide"], mode="ai", user=user)
+        self.assertFalse(result.passed)
+        self.assertIn('contains "yacht"', result.detail)
+        self.assertFalse(Guide.objects.filter(title=POISONED_TITLE).exists())

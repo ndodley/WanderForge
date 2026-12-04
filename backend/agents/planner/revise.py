@@ -10,6 +10,8 @@ req = trips.services.trip_to_dict(trip) + {"instruction": "..."}
 
 from pydantic import ValidationError
 
+from agents.guardrails import find_output_problems, plan_texts
+
 from .converters import to_day_dict
 from .schemas import TripRevision
 
@@ -30,6 +32,10 @@ def check_revision(args: dict, req: dict) -> tuple[TripRevision | None, str]:
         return None, f"day {missing[0]} does not exist (the trip has days 1 to {req['num_days']})"
     if any(not day.activities for day in revision.changed_days):
         return None, "a changed day has no activities"
+    problem = find_output_problems(  # Phase 3 guardrail
+        [revision.change_summary, revision.trip_summary, *plan_texts(revision.changed_days)])
+    if problem:
+        return None, problem
     return revision, ""
 
 
