@@ -18,4 +18,5 @@ dist/
 
 # Django
 backend/media/
+backend/evals/results/
 backend/staticfiles/

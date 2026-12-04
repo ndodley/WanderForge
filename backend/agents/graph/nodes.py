@@ -164,6 +164,7 @@ def make_finish(task: AgentTask):
         )
         result = task.to_result(state["answer"], state["req"], state["tool_log"])
         result["models"] = state["models_used"]  # not saved; shown by plan_trip and in logs
+        result["tokens"] = state["tokens"]       # not saved; used by the evals (Phase 3)
         return {"result": result}
 
     return finish

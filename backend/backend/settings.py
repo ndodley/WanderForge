@@ -35,6 +35,7 @@ INSTALLED_APPS = [
     "trips",
     "agents",
     "guides",
+    "evals",  # Phase 3: scores the planner on fixed trips (no models, no database tables)
 ]
 
 MIDDLEWARE = [
