@@ -15,7 +15,7 @@ from django.test import TestCase
 from rest_framework.test import APIClient
 
 from agents.graph.nodes import _describe_guide_search
-from agents.planner.prompts import guides_line
+from agents.planner.prompts import guide_matches, guides_line
 from agents.tools import search_my_guides
 
 from .models import EMBEDDING_DIMENSIONS, Guide
@@ -74,6 +74,8 @@ class GuideRagTests(TestCase):
         save_guide(self.alice, "Kyoto Guide", KYOTO_PAGES)
         as_alice = search_my_guides.invoke({"query": "Nishiki Market is a narrow food street with stalls"}, config={"configurable": {"user_id": self.alice.id}})
         self.assertEqual(as_alice["results"][0]["page"], 3)
+        self.assertEqual(as_alice["results"][0]["cite_as"], "(Kyoto Guide, p. 3)")  # ready-made citation (Phase 3)
+        self.assertIn("cite_as", as_alice["how_to_use"])
         # Even if the AI tried to pass a config argument, the user id comes from our code (bob has no guides).
         as_bob = search_my_guides.invoke({"query": "food market", "config": {"configurable": {"user_id": self.alice.id}}},
                                          config={"configurable": {"user_id": self.bob.id}})
@@ -84,8 +86,10 @@ class GuideRagTests(TestCase):
         save_guide(self.alice, "Kyoto Guide", KYOTO_PAGES, destination="Kyoto")
         overview = guide_overview(self.alice.id)
         self.assertEqual(overview, [{"title": "Kyoto Guide", "destination": "Kyoto", "pages": 3}])
-        self.assertIn('"Kyoto Guide" (Kyoto, 3 pages)', guides_line({"guides": overview}))
-        self.assertIn("none", guides_line({"guides": guide_overview(self.bob.id)}))
+        self.assertIn('"Kyoto Guide" (Kyoto, 3 pages)', guides_line({"destination": "Kyoto, Japan", "guides": overview}))
+        self.assertIn("none", guides_line({"destination": "Kyoto, Japan", "guides": guide_overview(self.bob.id)}))
+        # Phase 3: a Kyoto guide is not offered for other destinations
+        self.assertIn("none for this destination", guides_line({"destination": "Italy", "guides": overview}))
 
 
 @mock.patch("guides.rag.embeddings.get_embedder", return_value=FakeEmbedder())
@@ -134,6 +138,13 @@ class GuideApiTests(TestCase):
 
 
 class HelperTests(TestCase):
+    def test_guide_matches_destination(self):
+        kyoto = {"title": "Kyoto Wikivoyage", "destination": "Kyoto", "pages": 23}
+        self.assertTrue(guide_matches(kyoto, "Kyoto, Japan"))
+        self.assertTrue(guide_matches({**kyoto, "destination": "Kyoto, Japan"}, "Kyoto"))
+        self.assertFalse(guide_matches(kyoto, "Lisbon, Portugal"))
+        self.assertTrue(guide_matches({**kyoto, "destination": ""}, "Rome"))  # unknown destination: may be relevant
+
     def test_title_from_file_name(self):
         self.assertEqual(title_from_file_name("C:\\Guides\\Kyoto_Wikivoyage.pdf"), "Kyoto Wikivoyage")
 
