@@ -151,7 +151,8 @@ def check_budget_use(plan, case) -> Check:
     total = plan_total(plan)
     share = total / case.budget if case.budget else 1
     min_share, band, per_day = budget_band(case)
-    detail = f"spent {share:.0%} (${total:,.0f} of ${case.budget:,}); {band} budget, ${per_day:,.0f}/person/day"
+    # One decimal, so 39.8% doesn't show as "40%" next to "expected at least 40%"
+    detail = f"spent {share:.1%} (${total:,.0f} of ${case.budget:,}); {band} budget, ${per_day:,.0f}/person/day"
     if share < min_share:
         detail += f", expected at least {min_share:.0%}"
     return Check("budget_use", share >= min_share, detail)

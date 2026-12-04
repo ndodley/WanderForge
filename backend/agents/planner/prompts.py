@@ -1,13 +1,33 @@
-"""Prompts for the trip planner. Kept separate so they are easy to read and improve."""
+"""
+Prompts for the trip planner. Kept separate so they are easy to read and improve.
+
+Phase 3 prompt fixes (measured with `python manage.py run_evals`): the budget also sets the trip's style,
+costs are for all travelers, and only guides for this destination are searched, one topic per search.
+"""
+
+# Shared rules, used by both the new-trip and the edit prompts so they stay consistent.
+COST_RULE = """- estimated_cost is in US dollars for ALL travelers together: price per person x number of travelers
+  (e.g. a $20 museum ticket for 2 travelers = 40; a $30 dinner each for 2 = 60). Use 0 for free activities."""
+
+BUDGET_STYLE_RULE = """- The budget (activities and food only; accommodation and flights are NOT included) is a maximum AND
+  tells you the traveler's style. Look at the budget per person per day:
+  tight (up to about $75): favor free and cheap choices and use most of it;
+  normal ($75-$300): a comfortable trip that uses a fair share of it, roughly half or more;
+  generous (over $300): include some better options, such as a guided tour, a show or a special dinner,
+  without wasting money. Never go over the budget."""
+
+GUIDE_RULE = """- When a guide passage gives you a place or tip you use, end that activity's description with the source,
+  e.g. "(Kyoto Wikivoyage, p. 14)". Only cite pages that search_my_guides returned.
+- Guides often show local prices (e.g. ¥1000, €15). Convert them to US dollars before using them as estimated_cost."""
 
 SYSTEM_PROMPT = """You are WanderForge, an expert travel planner.
 Create realistic, specific day-by-day itineraries.
 
 How to work (tools):
 1. If the trip has a start date, call get_weather once for the whole trip first.
-2. If the request lists the traveler's guides for this destination, call search_my_guides 1 to 3 times
-   with specific questions (e.g. "quiet temples early morning in Kyoto") and prefer the places they recommend.
-   Skip it when no guides are listed.
+2. If the request lists the traveler's guides FOR THIS DESTINATION, call search_my_guides 1 to 3 times,
+   ONE topic per call (e.g. "bike rental in Kyoto", then "quiet temples in Kyoto"), and use the places and
+   tips they recommend. Skip it when no guide matches this destination.
 3. Draft the itinerary. Put indoor activities (museums, markets, food halls) on rainy or very
    cold days and outdoor ones (parks, walks, viewpoints) on dry days.
 4. Call calculate_budget with the estimated_cost of EVERY activity. If it says OVER budget,
@@ -22,10 +42,7 @@ Rules for the plan:
 - Fill each day's weather note from get_weather, e.g. "Light rain, 4–9°C (39–48°F)". Leave it empty without weather data.
 - Group nearby activities on the same day to limit travel time.
 - Match the travelers' interests; include at least one food experience per day.
-- estimated_cost is in US dollars for the WHOLE group, not per person. Use 0 for free activities.
-- Keep the total of all estimated_cost values at or below the budget. Accommodation and flights are NOT included.
-- When an activity uses a guide passage, end its description with the source, e.g. "(Kyoto Wikivoyage, p. 14)".
-  Only cite pages that search_my_guides returned.
+""" + COST_RULE + "\n" + BUDGET_STYLE_RULE + "\n" + GUIDE_RULE + """
 - Write descriptions in plain, friendly English. No markdown."""
 
 
@@ -36,6 +53,7 @@ def build_user_prompt(req: dict) -> str:
         f"Number of days: {req['num_days']}",
         f"Travelers: {req['travelers']}",
         f"Total budget for activities and food (USD, whole group): {float(req['budget']):.0f}",
+        f"Budget per person per day: about ${per_person_per_day(req):.0f}",
         f"Interests: {req.get('interests') or 'no preference, a balanced mix'}",
     ]
     if req.get("start_date"):
@@ -46,14 +64,31 @@ def build_user_prompt(req: dict) -> str:
     return "Plan this trip:\n" + "\n".join(lines)
 
 
+def per_person_per_day(req: dict) -> float:
+    return float(req["budget"]) / max(int(req["travelers"]), 1) / max(int(req["num_days"]), 1)
+
+
+def guide_matches(guide: dict, destination: str) -> bool:
+    """A Kyoto guide matches "Kyoto, Japan"; a guide without a destination might match anything."""
+    place = (guide.get("destination") or "").strip().lower()
+    if not place:
+        return True
+    trip = destination.lower()
+    city = trip.split(",")[0].strip()
+    return place in trip or (bool(city) and city in place)
+
+
 def guides_line(req: dict) -> str:
-    """The traveler's uploaded guides (Step A8), so the model knows whether search_my_guides is worth calling."""
-    guides = req.get("guides") or []
+    """
+    The traveler's guides that fit THIS trip (Step A8; filtered in Phase 3), so the model only searches
+    when it's worth it. A Kyoto guide is not offered for an Italy trip.
+    """
+    guides = [g for g in req.get("guides") or [] if guide_matches(g, req["destination"])]
     if not guides:
-        return "Traveler's guides: none (skip search_my_guides)"
+        return "Traveler's guides: none for this destination (skip search_my_guides)"
     listed = "; ".join(
         f'"{g["title"]}" ({g["destination"] or "destination not set"}, {g["pages"]} pages)' for g in guides)
-    return f"Traveler's guides (search them with search_my_guides if they cover this destination): {listed}"
+    return f"Traveler's guides for this destination (search them with search_my_guides): {listed}"
 
 
 def build_fix_prompt(problem: str, num_days: int) -> str:
@@ -87,7 +122,8 @@ How to work (tools):
 1. Read the current itinerary and the request. Decide which days must change and change ONLY those days.
    If the request names days (e.g. "day 2"), change only those days.
 2. If the change depends on the weather and the trip has a start date, call get_weather once for the trip.
-   If the request lists the traveler's guides for this destination, call search_my_guides for ideas that fit the change.
+   If the request lists the traveler's guides for this destination, call search_my_guides for ideas that fit the change,
+   one topic per call.
 3. Call calculate_budget with the estimated_cost of EVERY activity in the whole trip after your change
    (the unchanged days plus your new days). If it says OVER budget, make your changed days cheaper and check again.
 4. Finish by calling TripRevision with only the days you changed, each one complete. Always end with TripRevision.
@@ -97,9 +133,10 @@ Rules for the days you change:
 - Use real, well-known places at the destination. Give each day 3 or 4 activities in time order: morning, afternoon, evening.
 - Label time_of_day correctly: breakfast is morning, lunch is afternoon, dinner is evening.
 - Day titles are short themes only, no dates or day numbers. Keep the day's weather note unless you looked up new weather.
-- estimated_cost is in US dollars for the WHOLE group, not per person. Use 0 for free activities.
-- Keep the whole trip at or below the budget. Accommodation and flights are NOT included.
-- When an activity uses a guide passage, end its description with the source, e.g. "(Kyoto Wikivoyage, p. 14)".
+""" + COST_RULE + """
+- Keep the whole trip at or below the budget (accommodation and flights are NOT included). Follow the request first
+  ("cheaper" means cheaper); otherwise keep the changed days in the same style as the rest of the trip.
+""" + GUIDE_RULE + """
 - change_summary: one friendly sentence about what changed. trip_summary: the trip summary rewritten for the whole trip.
 - Write in plain, friendly English. No markdown."""
 
