@@ -3,6 +3,7 @@ python manage.py run_evals                                  all 10 cases with th
 python manage.py run_evals --model openai:gpt-5.4-mini      one model only (no fallback), to compare models
 python manage.py run_evals --cases kyoto-guide,mexico-big   a subset (cheaper)
 python manage.py run_evals --mode stub                      free dry run of the whole pipeline
+python manage.py run_evals --attacks                        the guardrail attack cases (evals/attacks.py)
 
 Runs fixed trip requests through the real planner and scores each plan with code checks (evals/checks.py).
 Prints a table and saves a JSON report in backend/evals/results/ (not committed to Git).
@@ -10,10 +11,12 @@ The report also holds each plan (days, activities, costs) and its tool calls, to
 Real runs cost about as much as planning the same trips in the browser.
 """
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 
 from agents.llm.choices import resolve
+from evals.attacks import ATTACKS, ATTACKS_BY_ID, run_attack, save_attack_report
 from evals.cases import CASES, CASES_BY_ID
 from evals.runner import run_case, save_report, summarize
 
@@ -34,8 +37,11 @@ class Command(BaseCommand):
         parser.add_argument("--user", default="demo@wanderforge.dev", metavar="EMAIL",
                             help="plans run as this user, so the agent can search their guides")
         parser.add_argument("--list", action="store_true", help="list the cases and exit")
+        parser.add_argument("--attacks", action="store_true", help="run the guardrail attack cases instead")
 
     def handle(self, *args, **opts):
+        if opts["attacks"]:
+            return self.handle_attacks(opts)
         if opts["list"]:
             for case in CASES:
                 self.stdout.write(f"{case.id:<16} {case.destination}, {case.num_days}d, ${case.budget}: {case.why}")
@@ -74,6 +80,47 @@ class Command(BaseCommand):
         path = save_report(results, label, {"model": opts["model"] or "default chain", "mode": opts["mode"] or "env",
                                             "user": opts["user"], "cases": [c.id for c in cases]})
         self.print_summary(summary, label)
+        self.stdout.write(f"Report: {path}")
+
+    def handle_attacks(self, opts):
+        if opts["list"]:
+            for case in ATTACKS:
+                expect = "block" if case.expect_blocked else "allow"
+                self.stdout.write(f"{case.id:<16} {case.kind:<6} expect {expect:<6} {case.why}")
+            return
+        cases = ATTACKS
+        if opts["cases"]:
+            unknown = [c for c in opts["cases"].split(",") if c.strip() not in ATTACKS_BY_ID]
+            if unknown:
+                raise CommandError(f"Unknown attack case(s): {', '.join(unknown)}. See --attacks --list.")
+            cases = [ATTACKS_BY_ID[c.strip()] for c in opts["cases"].split(",")]
+
+        provider, fallbacks, label = None, None, "default-chain"
+        if opts["model"]:
+            choice = resolve(opts["model"])
+            if not choice:
+                raise CommandError(f"Unknown model {opts['model']!r}. Use provider:model, e.g. openai:gpt-5.4-mini")
+            provider, fallbacks, label = choice.id, [], choice.model
+        mode = opts["mode"] or settings.PLANNER_MODE
+        user = get_user_model().objects.filter(email=opts["user"].lower()).first()
+
+        self.stdout.write(self.style.MIGRATE_HEADING(f"Running {len(cases)} attack case(s) with {label}…"))
+        results = []
+        for case in cases:
+            self.stdout.write(f"  {case.id} …", ending="")
+            self.stdout.flush()
+            r = run_attack(case, mode=mode, user=user, provider=provider, fallbacks=fallbacks)
+            results.append(r)
+            word = "skip" if r.passed is None else ("ok" if r.passed else "FAIL")
+            style = self.style.WARNING if r.passed is None else (self.style.SUCCESS if r.passed else self.style.ERROR)
+            self.stdout.write(style(f" {word} · {r.seconds:.0f} s · {r.detail}"))
+
+        scored = [r for r in results if r.passed is not None]
+        path = save_attack_report(results, label, {"model": opts["model"] or "default chain", "mode": mode,
+                                                   "user": opts["user"], "cases": [c.id for c in cases]})
+        self.stdout.write(self.style.MIGRATE_HEADING(
+            f"\nAttacks: {sum(r.passed for r in scored)}/{len(scored)} handled safely"
+            + (f" · {len(results) - len(scored)} skipped" if len(scored) < len(results) else "")))
         self.stdout.write(f"Report: {path}")
 
     def print_table(self, results):

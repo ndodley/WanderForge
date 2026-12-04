@@ -6,6 +6,8 @@ If a check fails, the problem text goes back to the model so it can fix the plan
 
 from pydantic import ValidationError
 
+from agents.guardrails import find_output_problems, plan_texts
+
 from .schemas import TripPlan
 
 
@@ -19,4 +21,7 @@ def check_plan(args: dict, num_days: int) -> tuple[TripPlan | None, str]:
         return None, f"it has {len(plan.days)} days instead of {num_days}"
     if any(not day.activities for day in plan.days):
         return None, "a day has no activities"
+    problem = find_output_problems([plan.title, plan.summary, *plan_texts(plan.days)])  # Phase 3 guardrail
+    if problem:
+        return None, problem
     return plan, ""

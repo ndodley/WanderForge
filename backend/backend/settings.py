@@ -153,6 +153,9 @@ PLANNER_FALLBACKS = [s.strip() for s in os.getenv("PLANNER_FALLBACKS", "gemini")
 LLM_RETRIES_BEFORE_FALLBACK = int(os.getenv("LLM_RETRIES_BEFORE_FALLBACK", "0"))  # retries before switching to a backup
 # Models users may pick on Plan a trip, e.g. "openai:gpt-6-luna,gemini:gemini-3.6-flash". Empty = the planner chain above
 PLANNER_MODEL_CHOICES = [s.strip() for s in os.getenv("PLANNER_MODEL_CHOICES", "").split(",") if s.strip()]
+# Guardrails (Phase 3): small model that checks "Change this trip" requests are about the trip.
+# e.g. "openai:gpt-5.4-mini"; empty = PLANNER_PROVIDER
+GUARDRAIL_MODEL = os.getenv("GUARDRAIL_MODEL", "")
 
 # --- Travel guides / RAG (Step A8) ---
 # Local Hugging Face embedding model (384 numbers per text). Changing it means re-ingesting every guide.
