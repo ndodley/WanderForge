@@ -4,6 +4,7 @@ All secrets and connection details come from backend/.env.
 """
 import os
 from datetime import timedelta
+from decimal import Decimal
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -156,6 +157,10 @@ PLANNER_MODEL_CHOICES = [s.strip() for s in os.getenv("PLANNER_MODEL_CHOICES", "
 # Guardrails (Phase 3): small model that checks "Change this trip" requests are about the trip.
 # e.g. "openai:gpt-5.4-mini"; empty = PLANNER_PROVIDER
 GUARDRAIL_MODEL = os.getenv("GUARDRAIL_MODEL", "")
+# Cost + rate limits (Phase 3), per user; 0 = no limit. Staff users have none. Prices: agents/usage/prices.py
+AI_PLANS_PER_HOUR = int(os.getenv("AI_PLANS_PER_HOUR", "10"))
+AI_EDITS_PER_HOUR = int(os.getenv("AI_EDITS_PER_HOUR", "30"))
+AI_DAILY_BUDGET_USD = Decimal(os.getenv("AI_DAILY_BUDGET_USD", "1.00"))  # estimated AI cost per day; resets at midnight
 
 # --- Travel guides / RAG (Step A8) ---
 # Local Hugging Face embedding model (384 numbers per text). Changing it means re-ingesting every guide.

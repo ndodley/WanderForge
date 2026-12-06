@@ -14,6 +14,7 @@ Since Step A8 tools receive the traveler's user_id from the request (not from th
 search_my_guides only searches that traveler's guides.
 """
 
+import copy
 import json
 import logging
 import time
@@ -79,7 +80,7 @@ def make_call_model(agents: list[tuple[str, object]]):
             raise PlannerError("The AI planner is unavailable right now. Please try again in a minute.") from exc
 
         label = agents[index][0]
-        tokens = dict(state["tokens"])
+        tokens = copy.deepcopy(state["tokens"])  # deep: "by_model" holds nested counts
         log_usage(label, reply, time.perf_counter() - start, round_number, tokens)
         models_used = state["models_used"] if label in state["models_used"] else [*state["models_used"], label]
         return {"messages": [reply], "rounds": round_number, "tokens": tokens,

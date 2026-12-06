@@ -19,7 +19,7 @@ class PlannerState(TypedDict):
     messages: Annotated[list[AnyMessage], add_messages]  # the conversation with the model
     tool_log: Annotated[list[dict], operator.add]        # every tool call and budget check, with results
     rounds: int                                          # model calls so far
-    tokens: dict                                         # running totals: {"input": n, "output": n}
+    tokens: dict                                         # running totals: {"input", "output", "by_model"}
     answer: Any | None                                   # a valid final answer (e.g. TripPlan) waiting for, or past, the budget check
     budget_fixes: int                                    # times an answer was sent back for being over budget
     result: dict | None                                  # the final result dict, set by the finish node
@@ -33,7 +33,7 @@ def initial_state(req: dict, task: AgentTask) -> PlannerState:
         "messages": [SystemMessage(task.system_prompt), HumanMessage(task.build_user_prompt(req))],
         "tool_log": [],
         "rounds": 0,
-        "tokens": {"input": 0, "output": 0},
+        "tokens": {"input": 0, "output": 0, "by_model": {}},
         "answer": None,
         "budget_fixes": 0,
         "result": None,

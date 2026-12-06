@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { planTripStream } from '../../api/agents'
-import { errorMessage } from '../../api/errors'
+import { errorMessage, isLimitReached } from '../../api/errors'
 import { useAgentStream } from '../agents/useAgentStream'
 import { useModelChoices } from '../agents/useModelChoices'
 
@@ -21,6 +21,7 @@ export function usePlanTripForm() {
   const [model, setModel] = useState('') // '' = the server's default model
   const modelChoices = useModelChoices()
   const [error, setError] = useState('')
+  const [limitReached, setLimitReached] = useState(false) // red when a usage limit stops you, yellow otherwise
   const [planning, setPlanning] = useState(false)
   const progress = useAgentStream() // live steps while the agent works (Step A7)
 
@@ -52,6 +53,7 @@ export function usePlanTripForm() {
       navigate(`/trips/${trip.id}`)
     } catch (err) {
       setError(errorMessage(err))
+      setLimitReached(isLimitReached(err))
       setPlanning(false)
     }
   }
@@ -74,6 +76,7 @@ export function usePlanTripForm() {
     modelChoices,
     addInterest,
     error,
+    limitReached,
     planning,
     steps: progress.steps,
     handleSubmit,

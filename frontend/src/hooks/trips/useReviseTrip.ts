@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { reviseTripStream } from '../../api/agents'
-import { errorMessage } from '../../api/errors'
+import { errorMessage, isLimitReached } from '../../api/errors'
 import { useAgentStream } from '../agents/useAgentStream'
 
 export type RevisionNote = { changedDays: number[]; summary: string }
@@ -13,6 +13,7 @@ export function useReviseTrip(tripId: number, onRevised: () => Promise<void>) {
   const [instruction, setInstruction] = useState('')
   const [revising, setRevising] = useState(false)
   const [error, setError] = useState('')
+  const [limitReached, setLimitReached] = useState(false) // red when a usage limit stops you, yellow otherwise
   const [result, setResult] = useState<RevisionNote | null>(null)
   const progress = useAgentStream() // live steps while the agent works (Step A7)
 
@@ -21,6 +22,7 @@ export function useReviseTrip(tripId: number, onRevised: () => Promise<void>) {
     const text = instruction.trim()
     if (text.length < 3) {
       setError('Tell the agent what to change, e.g. "Make day 2 cheaper".')
+      setLimitReached(false)
       return
     }
     setError('')
@@ -34,12 +36,13 @@ export function useReviseTrip(tripId: number, onRevised: () => Promise<void>) {
       setInstruction('')
     } catch (err) {
       setError(errorMessage(err))
+      setLimitReached(isLimitReached(err))
     } finally {
       setRevising(false)
     }
   }
 
-  return { instruction, setInstruction, revising, error, result, steps: progress.steps, handleSubmit }
+  return { instruction, setInstruction, revising, error, limitReached, result, steps: progress.steps, handleSubmit }
 }
 
 export type ReviseTripState = ReturnType<typeof useReviseTrip>

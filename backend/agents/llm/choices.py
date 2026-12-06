@@ -65,3 +65,13 @@ def fallbacks_for(choice_id: str) -> list[str] | None:
     if default and choice_id == default.id:
         return None  # the normal chain
     return [settings.PLANNER_PROVIDER, *settings.PLANNER_FALLBACKS]
+
+
+def choice_for_trip(planned_with: str) -> ModelChoice | None:
+    """
+    The model an edit should use: the one that planned the trip, if it can still be picked (Phase 3).
+    planned_with is saved on the trip, e.g. "gpt-5.4-mini" or "gpt-6-luna → gpt-5.4-mini" (the last one
+    wrote the plan). Empty (stub or seed trips) or no longer available -> None, so the default chain is used.
+    """
+    model = planned_with.split("→")[-1].strip()
+    return next((c for c in model_choices() if c.model == model), None) if model else None

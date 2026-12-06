@@ -150,5 +150,5 @@ class Command(BaseCommand):
         self.stdout.write(self.style.MIGRATE_HEADING(
             f"\n{label}: {s['fully_passed']}/{s['cases']} cases fully passed · {pct:.0%} of checks "
             f"({s['checks_passed']}/{s['checks_total']}) · avg {s['avg_seconds']} s · "
-            f"{s['tokens']['input']:,} in + {s['tokens']['output']:,} out tokens"))
+            f"{s['tokens']['input']:,} in + {s['tokens']['output']:,} out tokens · about ${s['cost']:.3f}"))
         self.stdout.write("By check: " + ", ".join(f"{SHORT.get(k, k)} {v}" for k, v in s["by_check"].items()))

@@ -12,6 +12,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from agents.planner import PlannerError, build_plan
+from agents.usage.prices import cost_of
 
 from .cases import EvalCase
 from .checks import Check, plan_total, run_checks
@@ -26,6 +27,7 @@ class CaseResult:
     seconds: float = 0.0
     models: list[str] = field(default_factory=list)
     tokens: dict = field(default_factory=dict)
+    cost: float = 0.0  # estimated US dollars for this case (Phase 3, agents/usage/prices.py)
     total: float = 0.0
     error: str = ""
     plan: list[dict] = field(default_factory=list)   # what was planned, to see WHY a check failed
@@ -57,6 +59,7 @@ def run_case(case: EvalCase, user=None, mode=None, provider=None, fallbacks=None
         seconds=round(time.perf_counter() - start, 1),
         models=plan.get("models", []),
         tokens=plan.get("tokens", {}),
+        cost=float(cost_of(plan.get("tokens", {}))),
         total=plan_total(plan),
         plan=plan_outline(plan),
         tools=tool_outline(plan),
@@ -111,6 +114,7 @@ def summarize(results: list[CaseResult]) -> dict:
         "checks_total": len(scored),
         "avg_seconds": round(sum(r.seconds for r in results) / len(results), 1) if results else 0,
         "tokens": {"input": tokens_in, "output": tokens_out},
+        "cost": round(sum(r.cost for r in results), 4),
         "by_check": {name: f"{sum(v)}/{len(v)}" for name, v in by_check.items()},
     }
 
