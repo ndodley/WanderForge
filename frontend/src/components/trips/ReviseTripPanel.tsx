@@ -1,4 +1,5 @@
 import type { ReviseTripState } from '../../hooks/trips/useReviseTrip'
+import { AiUsageNote } from '../agents/AiUsageNote'
 import { ErrorMessage } from '../common/ErrorMessage'
 import { ProgressSteps } from '../common/ProgressSteps'
 
@@ -10,7 +11,7 @@ function ideasFor(numDays: number) {
 
 /** Owner-only box on the Trip Detail page: ask the agent to change part of the trip (Step A6). */
 export function ReviseTripPanel({ numDays, revise }: { numDays: number; revise: ReviseTripState }) {
-  const { instruction, setInstruction, revising, error, result, steps, handleSubmit } = revise
+  const { instruction, setInstruction, revising, error, limitReached, result, steps, handleSubmit } = revise
 
   if (revising) {
     return (
@@ -67,7 +68,8 @@ export function ReviseTripPanel({ numDays, revise }: { numDays: number; revise: 
         ))}
       </div>
 
-      <ErrorMessage message={error} />
+      <ErrorMessage message={error} tone={limitReached ? 'error' : 'warning'} />
+      <AiUsageNote kind="edit" />
     </section>
   )
 }

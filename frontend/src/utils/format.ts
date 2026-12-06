@@ -5,6 +5,13 @@ export function formatMoney(value: number) {
   return usd.format(value)
 }
 
+const usdCents = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 })
+
+/** Small amounts: 0.0412 -> "$0.04", 1 -> "$1.00", 0.003 -> "under $0.01" */
+export function formatCents(value: number) {
+  return value > 0 && value < 0.01 ? 'under $0.01' : usdCents.format(value)
+}
+
 /** "2026-12-01" -> "Dec 1, 2026" (dates without a time are treated as local, not UTC). */
 export function formatDate(value: string) {
   const [year, month, day] = value.slice(0, 10).split('-').map(Number)

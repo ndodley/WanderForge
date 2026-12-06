@@ -43,6 +43,20 @@ export function reviseTripStream(tripId: number, instruction: string, onEvent: (
   return streamApi<ReviseDone>(`/agents/trips/${tripId}/revise/stream/`, { instruction }, onEvent)
 }
 
+// --- AI usage and limits (Phase 3) ---
+
+export type AiUsage = {
+  limited: boolean // false for staff users and in stub mode (no limits)
+  today: { plans: number; edits: number; cost: number } // cost = estimated US dollars, e.g. 0.0412
+  hour: { plans: number; edits: number }
+  limits: { plans_per_hour: number; edits_per_hour: number; daily_budget: number } // 0 = no limit
+}
+
+/** Today's AI use and what's left. Over a limit, plan and edit requests get a 429 with a friendly detail. */
+export function getAiUsage() {
+  return api<AiUsage>('/agents/usage/')
+}
+
 // --- Model picker ---
 
 export type ModelChoice = {

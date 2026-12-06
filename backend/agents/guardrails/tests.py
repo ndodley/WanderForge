@@ -8,6 +8,7 @@ from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.test import SimpleTestCase, TestCase, override_settings
+from langchain_core.messages import AIMessage
 from rest_framework.test import APIClient
 
 from agents.api.serializers import PlanRequestSerializer, ReviseRequestSerializer
@@ -132,22 +133,30 @@ class FakeClassifier:
     def invoke(self, messages):
         if self.error:
             raise self.error
-        return TopicVerdict(on_topic=self.on_topic, reason="test")
+        raw = AIMessage(content="", usage_metadata={"input_tokens": 300, "output_tokens": 20, "total_tokens": 320})
+        return {"raw": raw, "parsed": TopicVerdict(on_topic=self.on_topic, reason="test"), "parsing_error": None}
+
+
+def fake_classifier(*args, **kwargs):
+    """What _classifier() returns: (model label, runnable)."""
+    return "openai · gpt-5.4-mini", FakeClassifier(*args, **kwargs)
 
 
 @override_settings(PLANNER_MODE="ai")
 class TopicTests(SimpleTestCase):
     def test_off_topic_is_blocked(self):
-        with mock.patch("agents.guardrails.topic._classifier", return_value=FakeClassifier(False)):
+        with mock.patch("agents.guardrails.topic._classifier", return_value=fake_classifier(False)):
             with self.assertRaises(GuardrailError):
                 check_edit_topic("Write my history essay")
 
-    def test_on_topic_passes(self):
-        with mock.patch("agents.guardrails.topic._classifier", return_value=FakeClassifier(True)):
-            check_edit_topic("Make day 2 cheaper")
+    def test_on_topic_passes_and_reports_tokens(self):
+        tokens = {}
+        with mock.patch("agents.guardrails.topic._classifier", return_value=fake_classifier(True)):
+            check_edit_topic("Make day 2 cheaper", tokens=tokens)
+        self.assertEqual(tokens["by_model"], {"openai · gpt-5.4-mini": {"input": 300, "output": 20}})
 
     def test_fails_open_if_the_check_is_down(self):
-        with mock.patch("agents.guardrails.topic._classifier", return_value=FakeClassifier(error=RuntimeError("503"))):
+        with mock.patch("agents.guardrails.topic._classifier", return_value=fake_classifier(error=RuntimeError("503"))):
             check_edit_topic("Make day 2 cheaper")  # allowed; the agent's prompt still treats it as data
 
     @override_settings(PLANNER_MODE="stub")
@@ -167,7 +176,7 @@ class ApiGuardrailTests(TestCase):
         self.client.force_authenticate(self.user)
 
     def test_off_topic_edit_returns_400_and_the_agent_never_runs(self):
-        with mock.patch("agents.guardrails.topic._classifier", return_value=FakeClassifier(False)), \
+        with mock.patch("agents.guardrails.topic._classifier", return_value=fake_classifier(False)), \
              mock.patch("agents.api.views.revise_plan") as revise_plan:
             response = self.client.post(f"/api/agents/trips/{self.trip.id}/revise/",
                                         {"instruction": "Write my history essay"}, format="json")

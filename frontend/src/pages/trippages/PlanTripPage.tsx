@@ -1,3 +1,4 @@
+import { AiUsageNote } from '../../components/agents/AiUsageNote'
 import { ErrorMessage } from '../../components/common/ErrorMessage'
 import { ProgressSteps } from '../../components/common/ProgressSteps'
 import { ModelSelect } from '../../components/trips/ModelSelect'
@@ -113,12 +114,16 @@ export function PlanTripPage() {
         <ModelSelect choices={form.modelChoices} value={form.model} onChange={form.setModel} />
 
         <div className="sm:col-span-2">
-          <ErrorMessage message={form.error} />
+          <ErrorMessage message={form.error} tone={form.limitReached ? 'error' : 'warning'} />
         </div>
 
         <button className="btn sm:col-span-2" type="submit">
           Plan my trip
         </button>
+
+        <div className="text-center sm:col-span-2">
+          <AiUsageNote kind="plan" />
+        </div>
       </form>
     </section>
   )
