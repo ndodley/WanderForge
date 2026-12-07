@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
@@ -17,5 +18,10 @@ export default defineConfig({
         changeOrigin: true,
       },
     },
+  },
+  // Frontend tests (Phase 3): npm test. jsdom = a fake browser page, so components can render in Node.
+  test: {
+    environment: 'jsdom',
+    setupFiles: './src/test/setup.ts',
   },
 })

@@ -1,0 +1,22 @@
+# Test coverage settings (Phase 3): which lines of our code the tests run.
+#   pip install -r requirements-dev.txt
+#   coverage run manage.py test
+#   coverage report          (or: coverage html, then open htmlcov/index.html)
+[run]
+source = .
+branch = true
+omit =
+    */migrations/*
+    */tests.py
+    manage.py
+    backend/asgi.py
+    backend/wsgi.py
+    .venv/*
+    venv/*
+
+[report]
+show_missing = true
+skip_covered = true
+skip_empty = true
+precision = 0
+sort = cover

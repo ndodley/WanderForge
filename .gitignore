@@ -20,3 +20,7 @@ dist/
 backend/media/
 backend/evals/results/
 backend/staticfiles/
+# Test coverage reports (Phase 3)
+backend/.coverage
+backend/htmlcov/
+frontend/coverage/
