@@ -1,0 +1,13 @@
+# Kept out of the Docker image. Secrets above all: keys reach the container at run time from .env, never baked in.
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+__pycache__/
+*.pyc
+.coverage
+htmlcov/
+staticfiles/
+media/
+evals/results/

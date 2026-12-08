@@ -163,3 +163,18 @@ class HelperTests(TestCase):
         self.assertEqual(_describe_guide_search("quiet temples", hits),
                          'Searched your guides for "quiet temples": 3 passages (Kyoto Guide p. 5, 12)')
         self.assertIn("nothing relevant", _describe_guide_search("x", []))
+
+
+class SlimBuildTests(TestCase):
+    """Docker's slim build (WITH_GUIDES=false) has no PyTorch: guides must fail politely, not crash."""
+
+    def test_missing_embedding_model_is_a_friendly_error(self):
+        from .rag import GuideError, embeddings
+
+        embeddings.get_embedder.cache_clear()
+        try:
+            with mock.patch.dict("sys.modules", {"langchain_huggingface": None}):  # as if not installed
+                with self.assertRaisesMessage(GuideError, "aren't available in this installation"):
+                    embeddings.get_embedder()
+        finally:
+            embeddings.get_embedder.cache_clear()

@@ -17,6 +17,11 @@ load_dotenv(BASE_DIR / ".env")
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "dev-insecure-change-me")
 DEBUG = os.getenv("DJANGO_DEBUG", "1") == "1"
 ALLOWED_HOSTS = [h.strip() for h in os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
+# Production (DEBUG off, e.g. in Docker) refuses to start with a made-up or example secret key.
+if not DEBUG and SECRET_KEY in ("", "dev-insecure-change-me", "change-me-to-a-long-random-string"):
+    from django.core.exceptions import ImproperlyConfigured
+
+    raise ImproperlyConfigured("Set DJANGO_SECRET_KEY to a long random string when DJANGO_DEBUG=0.")
 
 # --- Apps ---
 INSTALLED_APPS = [
@@ -99,6 +104,16 @@ USE_TZ = True
 
 # --- Static and media files ---
 STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"  # `collectstatic` gathers admin CSS/JS here (done in the Docker build)
+if not DEBUG:
+    # Production (Docker): WhiteNoise serves the admin's CSS/JS from STATIC_ROOT, compressed (gzip/brotli).
+    # In development runserver serves them itself, so WhiteNoise isn't needed there.
+    MIDDLEWARE.insert(MIDDLEWARE.index("django.middleware.security.SecurityMiddleware") + 1,
+                      "whitenoise.middleware.WhiteNoiseMiddleware")
+    STORAGES = {
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
+    }
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
@@ -111,9 +126,13 @@ AUTH_USER_MODEL = "accounts.User"
 # In development, the Vite /api proxy (Step 6) makes React and Django one site,
 # so CORS is only a fallback for direct calls to :8000.
 FRONTEND_BASE_URL = os.getenv("FRONTEND_BASE_URL", "http://localhost:5173")
-CORS_ALLOWED_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
+# Addresses the app is opened from. Docker adds http://localhost:8080 (docker-compose.yml).
+CORS_ALLOWED_ORIGINS = [o.strip() for o in os.getenv(
+    "CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if o.strip()]
 CORS_ALLOW_CREDENTIALS = True
 CSRF_TRUSTED_ORIGINS = CORS_ALLOWED_ORIGINS
+# Behind nginx (Docker): trust its "the visitor used HTTPS" header, so secure cookies work once HTTPS is added.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 # --- Django REST Framework ---
 REST_FRAMEWORK = {
@@ -137,7 +156,8 @@ SIMPLE_JWT = {
 # Refresh-token cookie (used by the accounts views in Step 3)
 AUTH_REFRESH_COOKIE = "wf_refresh"
 AUTH_REFRESH_COOKIE_PATH = "/api/auth/"   # the browser only sends it to auth endpoints
-AUTH_COOKIE_SECURE = not DEBUG            # HTTPS-only in production
+# HTTPS-only in production. Docker on http://localhost sets AUTH_COOKIE_SECURE=0, or login wouldn't stick.
+AUTH_COOKIE_SECURE = os.getenv("AUTH_COOKIE_SECURE", "0" if DEBUG else "1") == "1"
 AUTH_COOKIE_SAMESITE = "Lax"              # blocks most cross-site (CSRF) use
 
 # --- AI models (Phase 2) ---

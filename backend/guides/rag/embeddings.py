@@ -28,7 +28,13 @@ def get_embedder():
     """Load the model once per server process (a few seconds), then reuse it."""
     _use_system_certificates()
     # Imported here so Django starts fast; PyTorch only loads when guides are used.
-    from langchain_huggingface import HuggingFaceEmbeddings
+    try:
+        from langchain_huggingface import HuggingFaceEmbeddings
+    except ImportError as exc:  # a slim Docker build (WITH_GUIDES=false) leaves out PyTorch
+        from .ingest import GuideError
+
+        raise GuideError("Travel guides aren't available in this installation (built without the "
+                         "embedding model).") from exc
 
     logger.info("Loading embedding model %s", settings.GUIDE_EMBEDDING_MODEL)
     return HuggingFaceEmbeddings(

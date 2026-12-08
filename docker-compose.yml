@@ -1,3 +1,8 @@
+# WanderForge in Docker.
+#   Database only (local development, as before):   docker compose up -d db
+#   The whole app (Phase 3):                         docker compose up --build   ->  http://localhost:8080
+#   Slim build without the guide-search model:      set WITH_GUIDES=false first (see the README)
+# Never run `docker compose down -v`: -v deletes the database volume (all users, trips and guides).
 services:
   db:
     image: pgvector/pgvector:pg18   # PostgreSQL 18 with the pgvector extension included
@@ -16,5 +21,42 @@ services:
       timeout: 5s
       retries: 5
 
+  # Django + Gunicorn (backend/Dockerfile). Not published on the host: the browser reaches it through nginx.
+  backend:
+    build:
+      context: ./backend
+      args:
+        WITH_GUIDES: ${WITH_GUIDES:-true}
+    container_name: wanderforge-backend
+    env_file:
+      - path: ./backend/.env     # your keys and settings; optional, so a fresh clone still starts (stub planner)
+        required: false
+    environment:                 # Docker-specific values, these win over backend/.env
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: wanderforge
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      DJANGO_DEBUG: "0"
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
+      CORS_ALLOWED_ORIGINS: http://localhost:8080,http://127.0.0.1:8080
+      FRONTEND_BASE_URL: http://localhost:8080
+      AUTH_COOKIE_SECURE: "0"    # plain http on localhost; set to 1 behind HTTPS
+    volumes:
+      - wanderforge_hf_cache:/home/app/.cache   # the embedding model is downloaded once, not on every start
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # React build served by nginx (frontend/Dockerfile), which forwards /api and /admin to the backend.
+  frontend:
+    build: ./frontend
+    container_name: wanderforge-frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+
 volumes:
   wanderforge_pg18data:
+  wanderforge_hf_cache:

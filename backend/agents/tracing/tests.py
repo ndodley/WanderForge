@@ -42,7 +42,8 @@ class TraceConfigTests(SimpleTestCase):
         self.assertEqual((merged["recursion_limit"], merged["metadata"]), (40, {"a": 1, "b": 2}))
 
     def test_trace_link_needs_the_project_address(self):
-        self.assertEqual(trace_url(TRACE_ID), "")
+        with override_settings(TRACING_PROJECT_URL=""):  # whatever your own .env says
+            self.assertEqual(trace_url(TRACE_ID), "")
         with override_settings(TRACING_PROJECT_URL="https://smith.langchain.com/o/org/projects/p/proj/"):
             self.assertEqual(trace_url(TRACE_ID),
                              f"https://smith.langchain.com/o/org/projects/p/proj/r/{TRACE_ID}?poll=true")
@@ -124,7 +125,8 @@ class WebsiteTraceTests(TestCase):
     def test_admin_shows_a_link_or_the_id(self, _):
         usage = AIUsage.objects.create(user=self.user, kind="plan", trace_id=TRACE_ID)
         admin = AIUsageAdmin(AIUsage, None)
-        self.assertEqual(admin.trace(usage), str(TRACE_ID))
+        with override_settings(TRACING_PROJECT_URL=""):  # whatever your own .env says
+            self.assertEqual(admin.trace(usage), str(TRACE_ID))
         with override_settings(TRACING_PROJECT_URL="https://smith.langchain.com/o/org/projects/p/proj"):
             self.assertIn("Open trace", admin.trace(usage))
         self.assertEqual(admin.trace(AIUsage(user=self.user, kind="plan")), "-")
