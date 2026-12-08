@@ -91,3 +91,37 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build      # type-check + production build
+
+  docker:
+    name: Docker build and start
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build and start the whole app (slim build, stub planner, no keys)
+        run: docker compose up -d --build
+        env:
+          WITH_GUIDES: "false"   # skips PyTorch to keep CI fast; the full build only adds the guide model
+
+      - name: Smoke test through nginx (like a visitor on http://localhost:8080)
+        run: |
+          for i in $(seq 1 60); do      # wait until Django has migrated, seeded the demo user and started
+            [ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/auth/me/)" = 401 ] && break
+            sleep 2
+          done
+          curl -fsS http://localhost:8080/ | grep -q '<div id="root">'           # the React app
+          curl -fsS http://localhost:8080/trips/1 | grep -q '<div id="root">'    # deep links work
+          curl -fsS http://localhost:8080/admin/login/ | grep -q 'Django'       # the admin
+          curl -fsSL http://localhost:8080/admin | grep -q 'Django'             # also without the final slash
+          curl -fsS -H 'Content-Type: application/json' \
+            -d '{"email":"demo@wanderforge.dev","password":"Demo#2026"}' \
+            http://localhost:8080/api/auth/login/ | grep -q '"access"'          # the demo login
+
+      - name: Show the logs if something failed
+        if: failure()
+        run: docker compose logs --no-color
+
+      - name: Stop
+        if: always()
+        run: docker compose down   # the CI machine is thrown away anyway; never use -v on your own computer

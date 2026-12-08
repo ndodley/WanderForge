@@ -1,0 +1,4 @@
+# Files used inside Linux containers keep Linux line endings (LF), even on Windows, or Docker cannot run them.
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.conf text eol=lf
