@@ -61,11 +61,11 @@ REQ = {"destination": "Lisbon", "num_days": 2, "travelers": 1, "budget": Decimal
        "start_date": None, "user_id": None}
 
 
-def run(*models, req=REQ):
+def run(*models, req=REQ, trace=None):
     """build_plan in AI mode with these fake models as the main model and its backups."""
     chain = [ModelOption(label, ai) for label, ai in models]
     with mock.patch("agents.planner.ai_planner.build_chain", return_value=chain):
-        return build_plan(req, mode="ai")
+        return build_plan(req, mode="ai", trace=trace)
 
 
 class AgentLoopTests(TestCase):

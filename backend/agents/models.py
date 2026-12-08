@@ -28,6 +28,7 @@ class AIUsage(models.Model):
     input_tokens = models.PositiveIntegerField(default=0)
     output_tokens = models.PositiveIntegerField(default=0)
     cost_usd = models.DecimalField(max_digits=10, decimal_places=6, default=0)  # estimated from agents/usage/prices.py
+    trace_id = models.UUIDField(null=True, blank=True, db_index=True)  # the LangSmith recording; empty when tracing is off
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
 
     class Meta:

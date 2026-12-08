@@ -12,6 +12,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from agents.planner import PlannerError, build_plan
+from agents.tracing import trace_config
 from agents.usage.prices import cost_of
 
 from .cases import EvalCase
@@ -46,11 +47,14 @@ class CaseResult:
         return not self.error and self.passed == len(self.scored)
 
 
-def run_case(case: EvalCase, user=None, mode=None, provider=None, fallbacks=None) -> CaseResult:
+def run_case(case: EvalCase, user=None, mode=None, provider=None, fallbacks=None, eval_run: str = "") -> CaseResult:
+    """eval_run names this run of the suite in LangSmith, e.g. "2026-12-07_1530", to compare runs (Phase 3)."""
     req = case.to_request(user.id if user else None)
+    trace = trace_config("create_trip", tags=["eval", case.id],
+                         metadata={"eval_case": case.id, "eval_run": eval_run, "user_id": user.id if user else None})
     start = time.perf_counter()
     try:
-        plan = build_plan(req, mode=mode, provider=provider, fallbacks=fallbacks)
+        plan = build_plan(req, mode=mode, provider=provider, fallbacks=fallbacks, trace=trace)
     except PlannerError as exc:
         return CaseResult(case.id, seconds=round(time.perf_counter() - start, 1), error=str(exc))
     return CaseResult(

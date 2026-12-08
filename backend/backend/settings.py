@@ -3,6 +3,7 @@ Django settings for WanderForge.
 All secrets and connection details come from backend/.env.
 """
 import os
+import sys
 from datetime import timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -161,6 +162,16 @@ GUARDRAIL_MODEL = os.getenv("GUARDRAIL_MODEL", "")
 AI_PLANS_PER_HOUR = int(os.getenv("AI_PLANS_PER_HOUR", "10"))
 AI_EDITS_PER_HOUR = int(os.getenv("AI_EDITS_PER_HOUR", "30"))
 AI_DAILY_BUDGET_USD = Decimal(os.getenv("AI_DAILY_BUDGET_USD", "1.00"))  # estimated AI cost per day; resets at midnight
+
+# --- Tracing (Phase 3): LangSmith recordings of agent runs (agents/tracing.py) ---
+# LangChain reads LANGSMITH_TRACING, LANGSMITH_API_KEY and LANGSMITH_PROJECT from .env by itself.
+# Tests (and CI) never send traces, even if tracing is on in .env: they use fake AIs and would only add noise.
+if len(sys.argv) > 1 and sys.argv[1] == "test":
+    for name in ("LANGSMITH_TRACING", "LANGSMITH_TRACING_V2", "LANGCHAIN_TRACING", "LANGCHAIN_TRACING_V2"):
+        os.environ[name] = "false"
+# Optional: the LangSmith project's address from the browser, so Django admin can link to each trace,
+# e.g. https://smith.langchain.com/o/<org-id>/projects/p/<project-id>
+TRACING_PROJECT_URL = os.getenv("TRACING_PROJECT_URL", "")
 
 # --- Travel guides / RAG (Step A8) ---
 # Local Hugging Face embedding model (384 numbers per text). Changing it means re-ingesting every guide.

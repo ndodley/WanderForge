@@ -130,7 +130,8 @@ class FakeClassifier:
     def __init__(self, on_topic=True, error=None):
         self.on_topic, self.error = on_topic, error
 
-    def invoke(self, messages):
+    def invoke(self, messages, config=None):
+        self.config = config  # the trace settings it was called with (Phase 3 tracing)
         if self.error:
             raise self.error
         raw = AIMessage(content="", usage_metadata={"input_tokens": 300, "output_tokens": 20, "total_tokens": 320})
