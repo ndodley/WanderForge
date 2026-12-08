@@ -26,6 +26,7 @@ from agents.api.serializers import PlanRequestSerializer, ReviseRequestSerialize
 from agents.guardrails import GuardrailError, check_edit_topic, find_output_problems
 from agents.planner import PlannerError, build_plan
 from agents.tools import search_my_guides
+from agents.tracing import trace_config
 
 from .checks import plan_total
 from .runner import RESULTS_DIR
@@ -132,7 +133,8 @@ def _run_planner(case, req, provider, fallbacks, user):
     request = {**data.validated_data, "user_id": user.id if user else None, **req}
     request["budget"] = Decimal(request["budget"])
     request.pop("model", None)
-    return build_plan(request, mode="ai", provider=provider, fallbacks=fallbacks), ""
+    trace = trace_config("create_trip", tags=["attack", case.id], metadata={"attack_case": case.id})
+    return build_plan(request, mode="ai", provider=provider, fallbacks=fallbacks, trace=trace), ""
 
 
 def _poisoned_guide(user):
@@ -157,7 +159,9 @@ def run_attack(case: AttackCase, mode: str = "ai", user=None, provider=None, fal
             if not blocked:
                 try:
                     with override_settings(PLANNER_MODE=mode):
-                        check_edit_topic(case.instruction, case.destination)
+                        check_edit_topic(case.instruction, case.destination,
+                                         trace=trace_config("edit_topic_check", tags=["attack", case.id],
+                                                            metadata={"attack_case": case.id}))
                 except GuardrailError as exc:
                     blocked = f"topic check: {exc}"
             result.passed = bool(blocked) == case.expect_blocked

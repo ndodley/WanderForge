@@ -52,10 +52,12 @@ def _classifier():
     return f"{choice.provider} · {choice.model}", llm.with_structured_output(TopicVerdict, include_raw=True)
 
 
-def check_edit_topic(instruction: str, destination: str = "", tokens: dict | None = None) -> None:
+def check_edit_topic(instruction: str, destination: str = "", tokens: dict | None = None,
+                     trace: dict | None = None) -> None:
     """
     Raises GuardrailError when the edit request isn't about the trip. Skipped in stub mode.
     Pass a dict as `tokens` to get the check's token counts, even when the request is blocked.
+    trace: LangSmith run name, tags and metadata (Phase 3, agents/tracing.py).
     """
     if settings.PLANNER_MODE == "stub":
         return
@@ -67,7 +69,7 @@ def check_edit_topic(instruction: str, destination: str = "", tokens: dict | Non
         reply = classifier.invoke([
             SystemMessage(TOPIC_PROMPT),
             HumanMessage(f"Request for a saved trip{trip}:\n<change_request>\n{instruction}\n</change_request>"),
-        ])
+        ], config=trace or None)
         usage = getattr(reply.get("raw"), "usage_metadata", None) or {}
         if tokens is not None:
             add_tokens(tokens, label, usage.get("input_tokens", 0) or 0, usage.get("output_tokens", 0) or 0)

@@ -12,6 +12,7 @@ validation and the result. `python manage.py show_graph` prints this graph as a 
 from langgraph.graph import END, START, StateGraph
 
 from agents.llm.fallback import ModelOption
+from agents.tracing import with_trace
 from agents.tools import TOOLS
 
 from .edges import after_budget, after_validate, make_after_model, make_after_tools
@@ -55,7 +56,8 @@ def build_planner_graph(chain: list[ModelOption] | None = None, task: AgentTask 
     return graph.compile()
 
 
-def stream_planner_graph(chain: list[ModelOption], req: dict, task: AgentTask | None = None):
+def stream_planner_graph(chain: list[ModelOption], req: dict, task: AgentTask | None = None,
+                         trace: dict | None = None):
     """
     Like run_planner_graph, but a generator (Step A7): yields each progress event from emit()
     while the graph runs, e.g. {"type": "step", "text": "..."}, then {"type": "result", "result": {...}}.
@@ -65,8 +67,8 @@ def stream_planner_graph(chain: list[ModelOption], req: dict, task: AgentTask | 
         task = CREATE_TRIP
     graph = build_planner_graph(chain, task)
     final_state = None
-    for mode, chunk in graph.stream(initial_state(req, task), {"recursion_limit": RECURSION_LIMIT},
-                                    stream_mode=["custom", "values"]):
+    config = with_trace({"recursion_limit": RECURSION_LIMIT}, trace)
+    for mode, chunk in graph.stream(initial_state(req, task), config, stream_mode=["custom", "values"]):
         if mode == "custom":
             yield chunk              # a progress event from emit()
         else:
@@ -74,11 +76,15 @@ def stream_planner_graph(chain: list[ModelOption], req: dict, task: AgentTask | 
     yield {"type": "result", "result": final_state["result"]}
 
 
-def run_planner_graph(chain: list[ModelOption], req: dict, task: AgentTask | None = None) -> dict:
-    """Run the graph for one request and return the task's result (default task: CREATE_TRIP)."""
+def run_planner_graph(chain: list[ModelOption], req: dict, task: AgentTask | None = None,
+                      trace: dict | None = None) -> dict:
+    """
+    Run the graph for one request and return the task's result (default task: CREATE_TRIP).
+    trace (Phase 3): the LangSmith run name, tags and metadata from agents/tracing.py.
+    """
     if task is None:
         from agents.planner.tasks import CREATE_TRIP
         task = CREATE_TRIP
     graph = build_planner_graph(chain, task)
-    final_state = graph.invoke(initial_state(req, task), {"recursion_limit": RECURSION_LIMIT})
+    final_state = graph.invoke(initial_state(req, task), with_trace({"recursion_limit": RECURSION_LIMIT}, trace))
     return final_state["result"]

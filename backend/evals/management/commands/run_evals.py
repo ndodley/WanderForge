@@ -11,6 +11,8 @@ The report also holds each plan (days, activities, costs) and its tool calls, to
 Real runs cost about as much as planning the same trips in the browser.
 """
 
+import datetime as dt
+
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
@@ -65,12 +67,14 @@ class Command(BaseCommand):
         if not user:
             self.stdout.write(self.style.WARNING(f"No user {opts['user']}: guide cases can't use a guide."))
 
+        eval_run = dt.datetime.now().strftime("%Y-%m-%d_%H%M%S")  # groups this run's traces in LangSmith
         self.stdout.write(self.style.MIGRATE_HEADING(f"Running {len(cases)} case(s) with {label}…"))
         results = []
         for case in cases:
             self.stdout.write(f"  {case.id} …", ending="")
             self.stdout.flush()
-            result = run_case(case, user=user, mode=opts["mode"], provider=provider, fallbacks=fallbacks)
+            result = run_case(case, user=user, mode=opts["mode"], provider=provider, fallbacks=fallbacks,
+                              eval_run=eval_run)
             results.append(result)
             status = "error" if result.error else f"{result.passed}/{len(result.scored)}"
             self.stdout.write(f" {status} · {result.seconds:.0f} s")

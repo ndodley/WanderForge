@@ -13,12 +13,14 @@ from django.db.models import Sum
 from django.utils import timezone
 
 from agents.models import AIUsage
+from agents.tracing import new_trace_id
 
 from .prices import cost_of, model_of
 
 
 def start_usage(user, kind: str, trip=None) -> AIUsage:
-    return AIUsage.objects.create(user=user, kind=kind, trip=trip)
+    """Also picks the id the run's LangSmith recording will get, when tracing is on (agents/tracing.py)."""
+    return AIUsage.objects.create(user=user, kind=kind, trip=trip, trace_id=new_trace_id())
 
 
 def add_usage(usage: AIUsage, tokens: dict | None) -> None:

@@ -14,6 +14,7 @@ from trips.services import apply_revision, create_trip_from_plan, trip_to_dict
 from agents.guardrails import GuardrailError, check_edit_topic
 from agents.llm.choices import choice_for_trip, default_choice, fallbacks_for, model_choices
 from agents.planner import PlannerError, build_plan, revise_plan, stream_plan, stream_revision
+from agents.tracing import trace_config, usage_trace
 from agents.usage import LimitReached, add_usage, check_limits, finish_usage, start_usage, usage_summary
 
 from .serializers import PlanRequestSerializer, ReviseRequestSerializer
@@ -36,7 +37,8 @@ class PlanTripView(APIView):
         req, model, fallbacks = _split_model(serializer.validated_data, request.user)
         usage = start_usage(request.user, "plan")
         try:
-            plan = build_plan(req, provider=model, fallbacks=fallbacks)   # 1. the AI (or stub) makes a plan
+            plan = build_plan(req, provider=model, fallbacks=fallbacks,      # 1. the AI (or stub) makes a plan
+                              trace=usage_trace(usage, "create_trip"))
         except PlannerError as exc:
             finish_usage(usage, "failed")
             # 502 Bad Gateway: our server is fine, but the AI service it depends on failed.
@@ -72,7 +74,8 @@ class ReviseTripView(APIView):
             return blocked
         model, fallbacks = _trip_model(trip)
         try:
-            revision = revise_plan(req, provider=model, fallbacks=fallbacks)   # 1. the AI changes some days
+            revision = revise_plan(req, provider=model, fallbacks=fallbacks,  # 1. the AI changes some days
+                                   trace=usage_trace(usage, "revise_trip"))
         except PlannerError as exc:
             finish_usage(usage, "failed")
             return Response({"detail": str(exc)}, status=status.HTTP_502_BAD_GATEWAY)
@@ -113,7 +116,8 @@ class PlanTripStreamView(APIView):
 
         def events():
             try:
-                for event in stream_plan(req, provider=model, fallbacks=fallbacks):
+                for event in stream_plan(req, provider=model, fallbacks=fallbacks,
+                                         trace=usage_trace(usage, "create_trip", streamed=True)):
                     if event["type"] != "result":
                         yield event                         # live progress
                         continue
@@ -155,7 +159,8 @@ class ReviseTripStreamView(APIView):
 
         def events():
             try:
-                for event in stream_revision(req, provider=model, fallbacks=fallbacks):
+                for event in stream_revision(req, provider=model, fallbacks=fallbacks,
+                                             trace=usage_trace(usage, "revise_trip", streamed=True)):
                     if event["type"] != "result":
                         yield event
                         continue
@@ -226,7 +231,10 @@ def _off_topic(req: dict, usage) -> Response | None:
     """Phase 3 guardrail: refuse edit requests that aren't about the trip, before the agent runs."""
     tokens: dict = {}
     try:
-        check_edit_topic(req["instruction"], req["destination"], tokens=tokens)
+        check_edit_topic(req["instruction"], req["destination"], tokens=tokens,
+                         trace=trace_config("edit_topic_check", tags=["edit", "guardrail", "web"],
+                                            metadata={"usage_id": usage.id, "user_id": usage.user_id,
+                                                      "trip_id": usage.trip_id}))
     except GuardrailError as exc:
         add_usage(usage, tokens)              # the check itself still cost a little
         finish_usage(usage, "blocked")
