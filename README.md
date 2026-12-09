@@ -243,18 +243,19 @@ flowchart TD
     S([Trip request]) --> IN["Input guardrails<br/>(injection, links, ranges)"]
     IN --> M["call_model<br/>the LLM decides: call a tool or submit a plan"]
     M -- "tool calls" --> T["run_tools<br/>weather · guides · budget"]
-    T --> M
+    T -- "results" --> M
+    T -- "plan submitted<br/>in the same reply" --> V
     M -- "plan submitted" --> V["validate_plan<br/>right number of days, output guardrails"]
     M -- "no tool, no plan" --> N["nudge<br/>'please submit the plan'"] --> M
     V -- "problems" --> M
     V -- "ok" --> B["check_budget"]
-    B -- "over budget" --> M
-    B -- "fits" --> F["finish"] --> SAVE([Save Trip → Days → Activities])
+    B -- "over budget<br/>(max 2 fixes)" --> M
+    B -- "fits, or 2 fixes used" --> F["finish"] --> SAVE([Save Trip → Days → Activities])
 ```
 
 1. **Guardrails first.** The request is checked before any tokens are spent (prompt-injection phrases, links, budget and date ranges). Edits also pass a small classifier that rejects off-topic requests ("write me a poem").
 2. **The model chooses its tools.** It might fetch the forecast, search your Kyoto guide for "temples", and total up costs.
-3. **The plan is checked, not trusted.** Structured output (Pydantic) is validated: correct day count, safe text, within budget. If not, the agent gets the problem as feedback and tries again (with a step limit).
+3. **The plan is checked, not trusted.** Structured output (Pydantic) is validated: correct day count, safe text, within budget. If not, the agent gets the problem as feedback and tries again. An over-budget plan is sent back at most twice (then the closest attempt is kept), and a job stops after 8 model calls, so costs stay capped.
 4. **Everything is recorded.** Tokens and cost go into an `AIUsage` row; with tracing on, the full run appears in LangSmith.
 
 </details>
